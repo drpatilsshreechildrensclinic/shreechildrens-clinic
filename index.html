@@ -627,6 +627,7 @@ svg.growth-svg{display:block;max-width:100%;height:auto}
   <!-- Firebase SDK -->
   <script src="https://cdn.jsdelivr.net/npm/firebase@9.23.0/firebase-app-compat.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/firebase@9.23.0/firebase-firestore-compat.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@9.23.0/firebase-auth-compat.min.js"></script>
   <script>
     window._fsReady = false;
     function initFirebase(){
@@ -643,6 +644,7 @@ svg.growth-svg{display:block;max-width:100%;height:auto}
           });
         }
         window._fsdb = firebase.firestore();
+        if(firebase.auth){ window._auth = firebase.auth(); window._authMode = true; }
         window._fsReady = true;
         console.log('🔥 Firebase ready');
       }catch(e){ window._fsReady=false; console.warn('Firebase init failed',e); }
@@ -1467,7 +1469,61 @@ function goFullscreen(){
   } catch(e){}
 }
 
+// ═══ FIREBASE AUTH LOGIN ═══
+const AUTH_DOMAIN = 'shreeclinic.app';
+const AUTH_ROLES = {
+  ['admin@'+AUTH_DOMAIN]:'admin',
+  ['doctor@'+AUTH_DOMAIN]:'doctor',
+  ['reception@'+AUTH_DOMAIN]:'receptionist'
+};
+function usernameToEmail(u){
+  u = (u||'').trim().toLowerCase();
+  if(u.includes('@')) return u;
+  const users = getAppUsers();
+  if(u===(users.admin.username||'').toLowerCase()) return 'admin@'+AUTH_DOMAIN;
+  if(u===(users.doctor.username||'').toLowerCase()) return 'doctor@'+AUTH_DOMAIN;
+  if(u===(users.reception.username||'').toLowerCase()) return 'reception@'+AUTH_DOMAIN;
+  if(u==='receptionist') return 'reception@'+AUTH_DOMAIN;
+  return u+'@'+AUTH_DOMAIN;
+}
+async function doLoginFirebase(){
+  const uname = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-password').value;
+  const err   = document.getElementById('login-err');
+  const btn   = document.querySelector('.login-btn');
+  const email = usernameToEmail(uname);
+  if(!AUTH_ROLES[email]){ err.textContent='❌ Incorrect credentials. Please try again.'; err.style.display='block'; return; }
+  const rememberMe = document.getElementById('remember-me')?.checked;
+  err.style.display='none';
+  if(btn){ btn.disabled=true; btn.textContent='Signing in…'; }
+  try{
+    await window._auth.setPersistence(rememberMe ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
+    await window._auth.signInWithEmailAndPassword(email, pass);
+    goFullscreen();
+    // पुढचं काम onAuthStateChanged करतो
+  }catch(e){
+    console.warn('Login failed:', e && e.code);
+    err.textContent = (e && e.code==='auth/network-request-failed')
+      ? '❌ Internet नाही. Connection तपासून पुन्हा प्रयत्न करा.'
+      : (e && e.code==='auth/too-many-requests')
+        ? '❌ खूप वेळा चुकीचा password. थोड्या वेळाने प्रयत्न करा.'
+        : '❌ Incorrect credentials. Please try again.';
+    err.style.display='block';
+  }finally{
+    if(btn){ btn.disabled=false; btn.textContent='Sign in →'; }
+  }
+}
+function enterApp(role){
+  if(document.getElementById('page-app').classList.contains('active') && currentRole===role) return;
+  currentRole = role;
+  document.getElementById('page-login').classList.remove('active');
+  document.getElementById('page-app').classList.add('active');
+  setupUI();
+  navigateTo('dashboard');
+  window.scrollTo(0,0);
+}
 function doLogin(){
+  if(window._authMode) return doLoginFirebase();
   const uname = document.getElementById('login-email').value.trim();
   const pass  = document.getElementById('login-password').value.trim();
   const err   = document.getElementById('login-err');
@@ -1498,6 +1554,12 @@ function doLogin(){
   goFullscreen();
 }
 function logout(){
+  if(window._authMode){
+    localStorage.removeItem('scc_remembered_role');
+    try{ sessionStorage.removeItem('scc_session_role'); }catch(e){}
+    window._auth.signOut().finally(()=>location.reload());
+    return;
+  }
   localStorage.removeItem('scc_remembered_role');
   try{ sessionStorage.removeItem('scc_session_role'); }catch(e){}
   currentRole = null;
@@ -1510,9 +1572,26 @@ document.getElementById('login-password').addEventListener('keydown',e=>{if(e.ke
 // ═══════════════════════════════════════════════
 // FIREBASE SYNC ON LOAD
 // ═══════════════════════════════════════════════
-window.addEventListener('load', async ()=>{
-  // Firebase sync ची वाट न पाहता लगेच login restore करा
+let _fsSyncStarted = false;
+window.addEventListener('load', ()=>{
+  if(window._authMode){
+    // जुने local login (password शिवाय) वापरू नका
+    localStorage.removeItem('scc_remembered_role');
+    try{ sessionStorage.removeItem('scc_session_role'); }catch(e){}
+    window._auth.onAuthStateChanged(user=>{
+      const role = user ? AUTH_ROLES[(user.email||'').toLowerCase()] : null;
+      if(user && !role){ window._auth.signOut(); return; }
+      if(!user) return; // login page दिसत राहील
+      enterApp(role);
+      if(!_fsSyncStarted){ _fsSyncStarted = true; startFirestoreSync(); }
+    });
+    return;
+  }
+  // Firebase नाही — जुनी पद्धत
   checkRememberedSession();
+  startFirestoreSync();
+});
+async function startFirestoreSync(){
   if(!window._fsReady){
     // Firebase नाही — directly auto-login करा
     checkRememberedSession();
@@ -1593,12 +1672,16 @@ window.addEventListener('load', async ()=>{
     console.warn('Firestore sync failed:',e);
     checkRememberedSession();
   }
-});
+}
 
 // ═══════════════════════════════════════════════
 // AUTO LOGIN (Remember Me) — Firebase sync नंतर run होतो
 // ═══════════════════════════════════════════════
 function checkRememberedSession(){
+  if(window._authMode){
+    if(document.getElementById('page-app').classList.contains('active') && typeof refreshCurrentSection==='function') refreshCurrentSection();
+    return;
+  }
   let sessRole=null; try{ sessRole=sessionStorage.getItem('scc_session_role'); }catch(e){}
   const role = localStorage.getItem('scc_remembered_role') || sessRole;
   if(!role || !['admin','doctor','receptionist'].includes(role)) return;
@@ -5267,6 +5350,7 @@ function saveUserSettings(){
     doctor:   {username:document.getElementById('um-doc-email').value.trim(),   password:document.getElementById('um-doc-pass').value.trim()},
     reception:{username:document.getElementById('um-rec-email').value.trim(),   password:document.getElementById('um-rec-pass').value.trim()},
   };
+  if(window._authMode){ users.admin.password=''; users.doctor.password=''; users.reception.password=''; }
   const sections = ['dashboard','patients','appointments','opd','vaccination','growth','history','billing','medicine','reports','certificates','referral','reminders','settings'];
   const perms = {
     doctor:    {},
@@ -6588,6 +6672,7 @@ function renderSettingsCategory(key){
         <div class="card-header" style="padding:14px 18px">
           <div class="card-title">👥 User Management</div>
         </div>
+        ${window._authMode?`<div style="margin:12px 18px 0;padding:10px 12px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;font-size:12px;color:#9A3412">🔒 Login आता Firebase Authentication मधून होतं. Password बदलायचा असेल तर Firebase Console → Authentication → Users मध्ये बदला. इथले password fields आता वापरले जात नाहीत.</div>`:''}
 
         <!-- ADMIN credentials -->
         <div style="padding:16px 18px;border-bottom:1px solid var(--gray-100)">
