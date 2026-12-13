@@ -7655,8 +7655,14 @@ function getTags(containerId){
 function openModal(id){document.getElementById(id).classList.add('open')}
 function closeModal(id){document.getElementById(id).classList.remove('open')}
 // Close on outside click
+// Form windows (patient, appointment, bill, OPD...) बाहेर click केल्यावर बंद होत नाहीत —
+// भरलेली माहिती चुकून जाऊ नये म्हणून. ✕ किंवा Cancel ने बंद करा.
 document.querySelectorAll('.modal-overlay').forEach(overlay=>{
-  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.classList.remove('open')});
+  overlay.addEventListener('click',e=>{
+    if(e.target!==overlay) return;
+    const m=overlay.querySelector('.modal'); if(!m) return;
+    m.animate([{transform:'scale(1)'},{transform:'scale(1.015)'},{transform:'scale(1)'}],{duration:180});
+  });
 });
 
 // ═══════════════════════════════════════════════
