@@ -765,8 +765,8 @@ svg.growth-svg{display:block;max-width:100%;height:auto}
         </div>
         <div class="fld"><label>Mother's Name</label><input id="np-mother" placeholder="Mother's name"/></div>
         <div class="fld"><label>Father's Name</label><input id="np-father" placeholder="Father's name"/></div>
-        <div class="fld"><label>Phone Number*</label><input id="np-phone" placeholder="9876543210" maxlength="10"/><div style="display:flex;gap:6px;margin-top:6px"><select id="np-phone-of" onchange="document.getElementById('np-phone-of-other').style.display=this.value==='Other'?'':'none'" style="flex:1"><option value="">हा नंबर कोणाचा?</option><option value="Mother">आईचा</option><option value="Father">वडिलांचा</option><option value="Other">Other</option></select><input id="np-phone-of-other" placeholder="कोण? उदा. आजी, काका" style="flex:1;display:none"/></div></div>
-        <div class="fld"><label>Alternate Phone</label><input id="np-phone2" placeholder="Alt number"/><div style="display:flex;gap:6px;margin-top:6px"><select id="np-phone2-of" onchange="document.getElementById('np-phone2-of-other').style.display=this.value==='Other'?'':'none'" style="flex:1"><option value="">हा नंबर कोणाचा?</option><option value="Mother">आईचा</option><option value="Father">वडिलांचा</option><option value="Other">Other</option></select><input id="np-phone2-of-other" placeholder="कोण? उदा. आजी, काका" style="flex:1;display:none"/></div></div>
+        <div class="fld"><label>Phone Number*</label><input id="np-phone" placeholder="9876543210" maxlength="10"/><div style="display:flex;gap:6px;margin-top:6px"><select id="np-phone-of" onchange="document.getElementById('np-phone-of-other').style.display=this.value==='Other'?'':'none'" style="flex:1"><option value="">Whose number?</option><option value="Mother">Mother</option><option value="Father">Father</option><option value="Other">Other</option></select><input id="np-phone-of-other" placeholder="Who? e.g. Grandmother, Uncle" style="flex:1;display:none"/></div></div>
+        <div class="fld"><label>Alternate Phone</label><input id="np-phone2" placeholder="Alt number"/><div style="display:flex;gap:6px;margin-top:6px"><select id="np-phone2-of" onchange="document.getElementById('np-phone2-of-other').style.display=this.value==='Other'?'':'none'" style="flex:1"><option value="">Whose number?</option><option value="Mother">Mother</option><option value="Father">Father</option><option value="Other">Other</option></select><input id="np-phone2-of-other" placeholder="Who? e.g. Grandmother, Uncle" style="flex:1;display:none"/></div></div>
         <div class="fld form-full"><label>Address</label><input id="np-addr" placeholder="House No., Village, Taluka"/></div>
         <div class="fld form-full"><label>Allergies (comma separated)</label><input id="np-allergy" placeholder="e.g. Penicillin, Sulfa"/></div>
         <div class="fld form-full"><label>Notes / Special Information</label><textarea id="np-notes" placeholder="Birth history, past illness..."></textarea></div>
@@ -1111,16 +1111,30 @@ svg.growth-svg{display:block;max-width:100%;height:auto}
     </div>
     <div class="modal-body">
       <div class="form-grid">
-        <div class="fld"><label>Patient</label>
-          <select id="appt-patient"><option value="">-- Select Patient --</option></select>
+        <div class="fld form-full"><label>Patient</label>
+          <div style="display:none"><input type="radio" name="appt-mode" value="reg" checked/><input type="radio" name="appt-mode" value="new"/><select id="appt-patient"><option value="">-- Select Patient --</option></select></div>
+          <div id="appt-reg-wrap" style="position:relative">
+            <input id="appt-search" autocomplete="off" placeholder="🔍 Search patient by name or phone…" oninput="apptSearch()" onfocus="apptSearch()" onblur="setTimeout(()=>{const d=document.getElementById('appt-search-dd');if(d)d.style.display='none'},200)"/>
+            <div id="appt-search-dd" style="display:none;position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid var(--gray-200);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);z-index:50;max-height:260px;overflow-y:auto"></div>
+            <div id="appt-selected" style="display:none"></div>
+          </div>
+          <div id="appt-new-wrap" style="display:none">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <input id="appt-g-name" placeholder="Child's name*"/>
+              <input id="appt-g-phone" placeholder="Phone*" maxlength="10"/>
+              <select id="appt-g-phone-of" onchange="document.getElementById('appt-g-phone-of-other').style.display=this.value==='Other'?'':'none'"><option value="">Whose number?</option><option value="Mother">Mother</option><option value="Father">Father</option><option value="Other">Other</option></select>
+              <input id="appt-g-phone-of-other" placeholder="Who? e.g. Grandmother" style="display:none"/>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><span style="font-size:11px;color:var(--gray-500)">🆕 New patient · Press "Check In" when they arrive to complete registration.</span><a href="#" onclick="event.preventDefault();apptBackToSearch()" style="font-size:12px;white-space:nowrap">← Back to search</a></div>
+          </div>
         </div>
-        <div class="fld"><label>तारीख</label><input id="appt-date" type="date"/></div>
-        <div class="fld"><label>वेळ</label><input id="appt-time" type="time" value="10:00"/></div>
+        <div class="fld"><label>Date</label><input id="appt-date" type="date"/></div>
+        <div class="fld"><label>Time</label><input id="appt-time" type="time" value="10:00"/></div>
         <div class="fld"><label>Session</label>
           <select id="appt-session"><option>Morning (10 AM - 1 PM)</option><option>Evening (5 PM - 8 PM)</option></select>
         </div>
-        <div class="fld form-full"><label>कारण / Type</label><input id="appt-reason" placeholder="उदा. Follow-up, Vaccination, New Consultation"/></div>
-        <div class="fld form-full"><label>Notes</label><input id="appt-notes" placeholder="कोणतीही विशेष सूचना"/></div>
+        <div class="fld form-full"><label>Reason / Type</label><input id="appt-reason" placeholder="e.g. Follow-up, Vaccination, New Consultation"/></div>
+        <div class="fld form-full"><label>Notes</label><input id="appt-notes" placeholder="Any special instructions"/></div>
       </div>
     </div>
     <div class="modal-footer">
@@ -1507,9 +1521,9 @@ async function doLoginFirebase(){
   }catch(e){
     console.warn('Login failed:', e && e.code);
     err.textContent = (e && e.code==='auth/network-request-failed')
-      ? '❌ Internet नाही. Connection तपासून पुन्हा प्रयत्न करा.'
+      ? '❌ No internet. Check your connection and try again.'
       : (e && e.code==='auth/too-many-requests')
-        ? '❌ खूप वेळा चुकीचा password. थोड्या वेळाने प्रयत्न करा.'
+        ? '❌ Too many wrong attempts. Please try again after some time.'
         : '❌ Incorrect credentials. Please try again.';
     err.style.display='block';
   }finally{
@@ -1992,7 +2006,7 @@ function renderDashboard(){
         </div>
         ${todayAppts.length===0?'<div class="card-empty"><div class="card-empty-icon" style="display:flex;align-items:center;justify-content:center;font-size:0;width:40px;height:40px;background:#EFF6FF;border-radius:10px;color:#2563EB"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="16" x2="15" y2="16"/></svg></div>No appointments today</div>':
           todayAppts.slice(0,5).map((a,i)=>{
-            const p=DB.patients().find(pt=>pt.id===a.pid)||{name:'Unknown'};
+            const p=apptPatient(a);
             return `<div class="appt-row" onclick="navigateTo('appointments')">
               <div class="appt-time-col">${a.time}</div>
               <div class="token-num">${i+1}</div>
@@ -3214,7 +3228,7 @@ function exportDailyRegister(){
 function renderApptList(appts, isToday){
   if(!appts.length) return '<div class="card-empty"><div class="card-empty-icon" style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;background:#EFF6FF;border-radius:12px;color:#2563EB;font-size:0"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="16" x2="15" y2="16"/></svg></div>No appointments found</div>';
   return appts.map((a,i)=>{
-    const p=DB.patients().find(pt=>pt.id===a.pid)||{name:'Unknown Patient'};
+    const p=apptPatient(a);
     const isCheckedIn = a.status==='Checked In';
     return `<div class="appt-row">
       <div class="appt-time-col">${a.time}<br><span style="font-size:10px;color:var(--gray-400);font-weight:400">${a.date}</span></div>
@@ -3223,7 +3237,7 @@ function renderApptList(appts, isToday){
       <div style="display:flex;gap:6px;align-items:center">
         <span class="badge scheduled">${a.status||'Scheduled'}</span>
         ${isToday&&!isCheckedIn?`<button class="btn btn-primary btn-xs" onclick="checkInAppointment('${a.id}')" style="white-space:nowrap">Check In →</button>`:''}
-        ${currentRole==='doctor'?`<button class="btn btn-primary btn-xs" onclick="startOPD('${a.pid}')">OPD</button>`:''}
+        ${currentRole==='doctor'&&a.pid?`<button class="btn btn-primary btn-xs" onclick="startOPD('${a.pid}')">OPD</button>`:''}
         <button style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;border-radius:6px;padding:5px 8px;cursor:pointer;display:inline-flex;align-items:center" onclick="editAppt('${a.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
         <button style="background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;border-radius:6px;padding:5px 8px;cursor:pointer;display:inline-flex;align-items:center" onclick="deleteAppt('${a.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button>
       </div>
@@ -6675,7 +6689,7 @@ function renderSettingsCategory(key){
         <div class="card-header" style="padding:14px 18px">
           <div class="card-title">👥 User Management</div>
         </div>
-        ${window._authMode?`<div style="margin:12px 18px 0;padding:10px 12px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;font-size:12px;color:#9A3412">🔒 Login आता Firebase Authentication मधून होतं. Password बदलायचा असेल तर Firebase Console → Authentication → Users मध्ये बदला. इथले password fields आता वापरले जात नाहीत.</div>`:''}
+        ${window._authMode?`<div style="margin:12px 18px 0;padding:10px 12px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;font-size:12px;color:#9A3412">🔒 Login now uses Firebase Authentication. To change a password, go to Firebase Console → Authentication → Users. The password fields here are no longer used.</div>`:''}
 
         <!-- ADMIN credentials -->
         <div style="padding:16px 18px;border-bottom:1px solid var(--gray-100)">
@@ -8773,6 +8787,8 @@ function importJSON(event){
     .pb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--gray-100);cursor:pointer}
     .pb-row:hover{background:#FEF2F2}
     .pb-pay{flex:1;min-width:90px;padding:11px;border-radius:9px;border:1.5px solid;font-size:14px;font-weight:700;cursor:pointer;background:#fff}
+    .fld label.ap-mode{display:flex;align-items:center;gap:6px;border:1.5px solid var(--gray-200);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:600;color:var(--gray-700);margin:0}
+    .fld label.ap-mode input{width:auto;margin:0;padding:0}
     tr.pb-click{cursor:pointer} tr.pb-click:hover td{background:#FEF2F2}
     .pb-clickable{cursor:pointer;transition:box-shadow .15s} .pb-clickable:hover{box-shadow:0 0 0 2px #FECACA}
   `;
@@ -8789,12 +8805,12 @@ function importJSON(event){
   function getReviewLink(){ return DB.get('review_link')||''; }
   window.setReviewLink = function(){
     const cur=getReviewLink();
-    const v=prompt('Clinic चा Google Review link टाका\n(Google Maps → तुमचं clinic → "Share" किंवा "Ask for reviews" मधून copy करा):', cur);
+    const v=prompt('Paste the clinic\'s Google Review link\n(Google Maps → your clinic → "Share" or "Ask for reviews"):', cur);
     if(v===null) return false;
     const link=v.trim();
-    if(link && !/^https?:\/\//i.test(link)){ alert('Link https:// ने सुरू व्हायला हवी'); return false; }
+    if(link && !/^https?:\/\//i.test(link)){ alert('Link must start with https://'); return false; }
     DB.set('review_link', link||null);
-    toast(link?'✅ Review link save झाला':'Review link काढला');
+    toast(link?'✅ Review link saved':'Review link removed');
     return !!link;
   };
   function waPhone(p){
@@ -8805,34 +8821,34 @@ function importJSON(event){
   }
   window.askReview = function(pid){
     const p=DB.patients().find(x=>x.id===pid); if(!p) return;
-    if(p.reviewGiven){ toast('⭐ या patient ने आधीच review दिला आहे'); return; }
-    if(p.reviewAskedAt && !confirm(`${p.name} ला ${fmtDate(p.reviewAskedAt)} रोजी आधीच review link पाठवली आहे.\nपुन्हा पाठवायची का?`)) return;
+    if(p.reviewGiven){ toast('⭐ This patient has already given a review'); return; }
+    if(p.reviewAskedAt && !confirm(`Review link was already sent to ${p.name} on ${fmtDate(p.reviewAskedAt)}.\nSend again?`)) return;
     let link=getReviewLink();
     if(!link){ if(!setReviewLink()) return; link=getReviewLink(); }
     const phone=waPhone(p);
-    if(!phone){ alert('या patient चा phone नंबर बरोबर नाही'); return; }
+    if(!phone){ alert('This patient\'s phone number is not valid'); return; }
     const clinic=(()=>{ try{ return JSON.parse(DB.get('rx_settings')||'null')?.clinicName; }catch(e){ return (DB.get('rx_settings')||{}).clinicName; } })() || "Dr. Patil's Shree Children's Clinic";
-    const msg=`नमस्कार 🙏\n${clinic} ला भेट दिल्याबद्दल धन्यवाद!\nआमच्या सेवेबद्दल Google वर आपला अभिप्राय (review) दिलात तर आम्हाला खूप मदत होईल:\n${link}`;
+    const msg=`Hello 🙏\nThank you for visiting ${clinic}!\nIf you were happy with our care, please share your feedback on Google — it really helps us:\n${link}`;
     window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');
     updatePatient(pid,{reviewAskedAt:new Date().toISOString()});
     refreshReviewWidgets(pid);
   };
   window.markReviewGiven = function(pid, given){
-    if(given===false && !confirm('Review दिला ही खूण काढायची का?')) return;
+    if(given===false && !confirm('Remove the "Review given" mark?')) return;
     updatePatient(pid, given===false ? {reviewGiven:false, reviewDate:null} : {reviewGiven:true, reviewDate:new Date().toISOString()});
-    toast(given===false?'खूण काढली':'⭐ Review दिला — खूण केली');
+    toast(given===false?'Mark removed':'⭐ Marked as review given');
     refreshReviewWidgets(pid);
   };
   function reviewWidget(p){
     if(!p) return '';
     if(p.reviewGiven){
-      return `<div class="rv-box" data-rv="${esc(p.id)}"><span class="rv-chip rv-done">⭐ Google Review दिला${p.reviewDate?' · '+fmtDate(p.reviewDate):''}</span>
-        ${!isRecep()?`<button class="rv-btn undo" onclick="event.stopPropagation();markReviewGiven('${esc(p.id)}',false)">खूण काढा</button>`:''}</div>`;
+      return `<div class="rv-box" data-rv="${esc(p.id)}"><span class="rv-chip rv-done">⭐ Google Review given${p.reviewDate?' · '+fmtDate(p.reviewDate):''}</span>
+        ${!isRecep()?`<button class="rv-btn undo" onclick="event.stopPropagation();markReviewGiven('${esc(p.id)}',false)">Undo</button>`:''}</div>`;
     }
     return `<div class="rv-box" data-rv="${esc(p.id)}">
-      ${p.reviewAskedAt?`<span class="rv-chip rv-asked">📨 Link पाठवली · ${fmtDate(p.reviewAskedAt)}</span>`:''}
-      <button class="rv-btn wa" onclick="event.stopPropagation();askReview('${esc(p.id)}')">💬 ${p.reviewAskedAt?'पुन्हा पाठवा':'Review मागा (WhatsApp)'}</button>
-      <button class="rv-btn ok" onclick="event.stopPropagation();markReviewGiven('${esc(p.id)}',true)">✅ Review दिला</button>
+      ${p.reviewAskedAt?`<span class="rv-chip rv-asked">📨 Link sent · ${fmtDate(p.reviewAskedAt)}</span>`:''}
+      <button class="rv-btn wa" onclick="event.stopPropagation();askReview('${esc(p.id)}')">💬 ${p.reviewAskedAt?'Send again':'Ask for review (WhatsApp)'}</button>
+      <button class="rv-btn ok" onclick="event.stopPropagation();markReviewGiven('${esc(p.id)}',true)">✅ Review given</button>
     </div>`;
   }
   function refreshReviewWidgets(pid){
@@ -8862,10 +8878,10 @@ function importJSON(event){
           <div style="margin:14px 0;border:1px solid var(--gray-200);border-radius:10px;overflow:hidden">
             ${(b.items||[]).map(i=>`<div style="display:flex;justify-content:space-between;padding:8px 12px;font-size:13px;border-bottom:1px solid var(--gray-100)"><span>${esc(i.desc)}</span><span>₹${esc(i.amt)}</span></div>`).join('')}
             ${b.discount?`<div style="display:flex;justify-content:space-between;padding:8px 12px;font-size:12px;color:var(--gray-500)"><span>Discount</span><span>${esc(b.discount)}%</span></div>`:''}
-            <div style="display:flex;justify-content:space-between;padding:10px 12px;font-size:16px;font-weight:800;background:${pending?'#FEF2F2':'#F0FDF4'}"><span>एकूण</span><span>₹${esc(b.total)}</span></div>
+            <div style="display:flex;justify-content:space-between;padding:10px 12px;font-size:16px;font-weight:800;background:${pending?'#FEF2F2':'#F0FDF4'}"><span>Total</span><span>₹${esc(b.total)}</span></div>
           </div>
           ${pending?`
-            <div style="font-size:12px;font-weight:700;color:var(--gray-600);margin-bottom:8px">पैसे मिळाले? Mode निवडा:</div>
+            <div style="font-size:12px;font-weight:700;color:var(--gray-600);margin-bottom:8px">Payment received? Select mode:</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button class="pb-pay" style="border-color:#059669;color:#059669" onclick="payPendingBill('${esc(b.id)}','Cash')">💵 Cash</button>
               <button class="pb-pay" style="border-color:#1D6FA4;color:#1D6FA4" onclick="payPendingBill('${esc(b.id)}','UPI')">📱 UPI</button>
@@ -8902,7 +8918,7 @@ function importJSON(event){
     m.innerHTML=`
       <div class="modal" style="max-width:480px">
         <div class="modal-header"><h3>🔴 Pending Bills <span class="card-count">${list.length}</span></h3><button class="modal-close" onclick="document.getElementById('modal-pending-list').remove()">✕</button></div>
-        ${list.length===0?'<div class="card-empty" style="padding:30px">✅ कोणतंही bill pending नाही</div>':
+        ${list.length===0?'<div class="card-empty" style="padding:30px">✅ No pending bills</div>':
           list.map(b=>{ const p=pats.find(x=>x.id===b.pid)||{name:'—'};
             return `<div class="pb-row" onclick="openPendingBill('${esc(b.id)}')">
               <div><div style="font-weight:700;font-size:13px">${esc(p.name)}</div><div style="font-size:11px;color:var(--gray-500)">#${esc(b.receipt)} · ${esc(b.date)}</div></div>
@@ -8924,7 +8940,7 @@ function importJSON(event){
       if(isRecep() && b.mode!=='Pending') row.querySelectorAll('button[onclick^="editBill("]').forEach(e=>e.remove());
       if(b.mode==='Pending'){
         row.classList.add(row.tagName==='TR'?'pb-click':'pb-clickable');
-        row.title='Click करा — पैसे घ्या / Print';
+        row.title='Click to collect payment / print';
         row.addEventListener('click',e=>{ if(e.target.closest('button')) return; openPendingBill(b.id); });
         row.querySelectorAll('.badge.red').forEach(bd=>{ bd.style.cursor='pointer'; });
       }
@@ -8936,8 +8952,8 @@ function importJSON(event){
     const pats=DB.patients();
     const list=DB.bills().filter(b=>b.mode==='Pending').sort((a,b)=>(b.date||'').localeCompare(a.date||''));
     return `<div class="card-header"><div class="card-title">🔴 Pending Bills <span class="card-count">${list.length}</span></div>
-        ${list.length?`<div class="card-more" style="cursor:pointer" onclick="openPendingList()">सर्व पाहा →</div>`:''}</div>
-      ${list.length===0?'<div class="card-empty" style="padding:22px">✅ कोणतंही bill pending नाही</div>':
+        ${list.length?`<div class="card-more" style="cursor:pointer" onclick="openPendingList()">View all →</div>`:''}</div>
+      ${list.length===0?'<div class="card-empty" style="padding:22px">✅ No pending bills</div>':
         list.slice(0,6).map(b=>{ const p=pats.find(x=>x.id===b.pid)||{name:'—'};
           return `<div class="pb-row" onclick="openPendingBill('${esc(b.id)}')"><div><div style="font-weight:700;font-size:13px">${esc(p.name)}</div><div style="font-size:11px;color:var(--gray-500)">#${esc(b.receipt)} · ${esc(b.date)}</div></div><div style="font-weight:800;color:#DC2626">₹${esc(b.total)} ›</div></div>`; }).join('')}`;
   }
@@ -8945,8 +8961,10 @@ function importJSON(event){
     const mc=document.getElementById('main-content'); if(!mc) return;
     // Pending tile + alert → popup
     const pend=document.getElementById('dash-stat-pend')?.closest('.stat-card');
-    if(pend && !pend.dataset.pb){ pend.dataset.pb=1; pend.classList.add('pb-clickable'); pend.title='Pending bills पाहा'; pend.onclick=openPendingList; }
+    if(pend && !pend.dataset.pb){ pend.dataset.pb=1; pend.classList.add('pb-clickable'); pend.title='View pending bills'; pend.onclick=openPendingList; }
     mc.querySelectorAll('.alert-box.pay').forEach(a=>{ a.classList.add('pb-clickable'); a.onclick=openPendingList; });
+    wireTile('dash-stat-appts', openApptPopup, 'View today\'s appointments');
+    wireTile('dash-stat-new', openNewTodayPopup, 'View today\'s new patients');
     if(!isRecep()) return;
     addFollowupTile();   // फक्त reception च्या dashboard वर
     // Reception: Follow-ups · Appointments · Today New · Pending (या क्रमाने)
@@ -8975,7 +8993,7 @@ function importJSON(event){
 
   // ═══ PHONE OWNER (आई / वडील / Other) ═══
   function phoneWho(of, other){
-    if(of==='Mother') return 'आईचा'; if(of==='Father') return 'वडिलांचा';
+    if(of==='Mother') return 'Mother'; if(of==='Father') return 'Father';
     if(of==='Other') return other? other : 'Other'; return '';
   }
   window._phoneWho=phoneWho;
@@ -9032,12 +9050,12 @@ function importJSON(event){
     return out;
   }
   function fuPendingCount(){ return getFollowups().filter(f=>f.diff<=0 && !f.came && !f.called).length; }
-  function fuLabel(d){ return d<0?`<span style="color:#DC2626;font-weight:700">${-d} दिवस उशीर</span>`:d===0?'<span style="color:#D97706;font-weight:700">आज</span>':'<span style="color:#2563EB;font-weight:700">उद्या</span>'; }
+  function fuLabel(d){ return d<0?`<span style="color:#DC2626;font-weight:700">${-d} day${-d>1?'s':''} overdue</span>`:d===0?'<span style="color:#D97706;font-weight:700">Today</span>':'<span style="color:#2563EB;font-weight:700">Tomorrow</span>'; }
   window.fuWhatsApp=function(vid){
     const v=DB.visits().find(x=>x.id===vid); if(!v) return;
     const p=DB.patients().find(x=>x.id===v.pid); const ph=p&&waPhone(p);
-    if(!ph){ alert('या patient चा phone नंबर बरोबर नाही'); return; }
-    const msg=`नमस्कार 🙏\n${p.name} यांचा Dr. Patil's Shree Children's Clinic मध्ये follow-up ${fmtDate(v.followup)} रोजी आहे.\nकृपया वेळेत clinic ला भेट द्या.\nधन्यवाद!`;
+    if(!ph){ alert('This patient\'s phone number is not valid'); return; }
+    const msg=`Hello 🙏\nThis is a reminder that ${p.name}'s follow-up at Dr. Patil's Shree Children's Clinic is due on ${fmtDate(v.followup)}.\nPlease visit the clinic on time.\nThank you!`;
     window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(msg),'_blank');
     if(typeof markCallDone==='function') markCallDone(vid);
     openFollowupPopup();
@@ -9056,8 +9074,8 @@ function importJSON(event){
             <div style="font-size:14px;font-weight:700;cursor:pointer" onclick="document.getElementById('modal-followups').remove();navigateTo('patients');openPatientProfile('${esc(p.id)}')">${esc(p.name)} <span style="font-size:11px;color:var(--gray-400);font-weight:500">${esc(p.id)}</span></div>
             <div style="font-size:12px;color:var(--gray-500);margin-top:2px">${esc(smartAge(p))} · ${phoneLineHTML(p)}</div>
             <div style="font-size:12px;margin-top:4px">📅 Follow-up: <b>${esc(fmtDate(v.followup))}</b> · ${fuLabel(diff)}</div>
-            <div style="font-size:12px;color:var(--gray-500);margin-top:2px">शेवटची visit: ${esc(fmtDate(v.date))}${showDx&&(dx||cc)?' · '+esc(dx||cc):''}</div>
-            ${came?'<div class="rv-chip rv-done" style="margin-top:6px">✅ Patient आला</div>':called?`<div class="rv-chip rv-asked" style="margin-top:6px">📞 संपर्क केला · ${esc(fmtDate(called))} <a href="#" onclick="event.preventDefault();fuUndo('${esc(v.id)}')" style="margin-left:6px;color:#64748B">Undo</a></div>`:''}
+            <div style="font-size:12px;color:var(--gray-500);margin-top:2px">Last visit: ${esc(fmtDate(v.date))}${showDx&&(dx||cc)?' · '+esc(dx||cc):''}</div>
+            ${came?'<div class="rv-chip rv-done" style="margin-top:6px">✅ Patient came</div>':called?`<div class="rv-chip rv-asked" style="margin-top:6px">📞 Contacted · ${esc(fmtDate(called))} <a href="#" onclick="event.preventDefault();fuUndo('${esc(v.id)}')" style="margin-left:6px;color:#64748B">Undo</a></div>`:''}
           </div>
           ${came?'':`<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
             <a href="tel:${esc(p.phone)}" onclick="fuCall('${esc(v.id)}')" style="background:#059669;color:#fff;text-decoration:none;padding:7px 16px;border-radius:8px;font-size:12px;font-weight:700;text-align:center">📞 Call</a>
@@ -9070,17 +9088,226 @@ function importJSON(event){
     m.onclick=e=>{ if(e.target===m) m.remove(); };
     m.innerHTML=`<div class="modal" style="max-width:560px">
       <div class="modal-header"><h3>📋 Follow-ups</h3><button class="modal-close" onclick="document.getElementById('modal-followups').remove()">✕</button></div>
-      ${list.length===0?'<div class="card-empty" style="padding:30px">✅ आज कोणताही follow-up नाही</div>':
-        grp('⚠️ राहिलेले (तारीख गेली)',list.filter(f=>f.diff<0))+grp('📅 आज',list.filter(f=>f.diff===0))+grp('🔜 उद्या',list.filter(f=>f.diff===1))}
+      ${list.length===0?'<div class="card-empty" style="padding:30px">✅ No follow-ups today</div>':
+        grp('⚠️ OVERDUE',list.filter(f=>f.diff<0))+grp('📅 TODAY',list.filter(f=>f.diff===0))+grp('🔜 TOMORROW',list.filter(f=>f.diff===1))}
     </div>`;
     document.body.appendChild(m);
     m.querySelector('.modal').scrollTop=scroll;
     try{ const c=document.getElementById('dash-stat-fu'); if(c) c.textContent=fuPendingCount(); }catch(e){}
   };
+  // ═══ APPOINTMENTS + TODAY NEW popups ═══
+  function popup(id, title, body, footer){
+    const old=document.getElementById(id); const sc=old?.querySelector('.modal')?.scrollTop||0; old?.remove();
+    const m=document.createElement('div'); m.className='modal-overlay open'; m.id=id;
+    m.onclick=e=>{ if(e.target===m) m.remove(); };
+    m.innerHTML=`<div class="modal" style="max-width:560px"><div class="modal-header"><h3>${title}</h3><button class="modal-close" onclick="document.getElementById('${id}').remove()">✕</button></div>${body}${footer?`<div class="modal-footer">${footer}</div>`:''}</div>`;
+    document.body.appendChild(m); m.querySelector('.modal').scrollTop=sc;
+  }
+  const inQueueToday=pid=>(DB.get('queue')||[]).some(q=>q.date===today()&&q.pid===pid);
+  const goProfile=pid=>`onclick="document.querySelectorAll('.modal-overlay[id^=modal-dash]').forEach(x=>x.remove());navigateTo('patients');openPatientProfile('${esc(pid)}')"`;
+  window.apptWhatsApp=function(aid){
+    const a=DB.appts().find(x=>x.id===aid); const p=a&&apptPatient(a); const ph=p&&waPhone(p);
+    if(!ph){ alert('This patient\'s phone number is not valid'); return; }
+    const msg=`Hello 🙏\nThis is a reminder of ${p.name}'s appointment at Dr. Patil's Shree Children's Clinic ${a.date===today()?'today':'on '+fmtDate(a.date)}${a.time?' at '+a.time:''}.\nPlease arrive on time.\nThank you!`;
+    window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(msg),'_blank');
+  };
+  window.apptCheckIn=function(aid){
+    try{ checkInAppointment(aid); }catch(e){ /* dashboard वरून — queue tab नाही, data save झाला आहे */ }
+    if(currentSection!=='dashboard' && typeof navigateTo==='function'){ /* appointments page वर गेले */ }
+    openApptPopup(); try{ updateDashboardStats(); }catch(e){}
+  };
+  window.newPatQueue=function(pid){
+    if(inQueueToday(pid)){ toast('Already in queue'); return; }
+    const queue=DB.get('queue')||[]; const tq=queue.filter(q=>q.date===today());
+    const max=tq.length?Math.max(...tq.map(q=>q.tokenNo||0)):0;
+    queue.push({id:'Q'+Date.now(), pid, date:today(), tokenNo:max+1, status:'waiting', addedAt:new Date().toISOString()});
+    DB.set('queue',queue); toast('✅ Added to queue — Token #'+(max+1)); openNewTodayPopup();
+  };
+  window.openApptPopup=function(){
+    const pats=DB.patients();
+    const list=DB.appts().filter(a=>a.date===today()).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+    const body=list.length===0?'<div class="card-empty" style="padding:30px">No appointments today</div>':list.map(a=>{
+      const p=apptPatient(a); const ci=a.status==='Checked In';
+      return `<div style="padding:12px 16px;border-bottom:1px solid var(--gray-100);display:flex;gap:12px;align-items:flex-start;${ci?'opacity:.6':''}">
+        <div style="min-width:54px;text-align:center;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:6px 4px;font-weight:800;color:#B45309;font-size:13px">${esc(a.time||'—')}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:700;cursor:pointer" ${goProfile(p.id)}>${esc(p.name)} <span style="font-size:11px;color:var(--gray-400);font-weight:500">${esc(p.id||'')}</span></div>
+          <div style="font-size:12px;color:var(--gray-500);margin-top:2px">${p.ageY!=null?esc(smartAge(p))+' · ':''}${phoneLineHTML(p)}</div>
+          ${a.reason?`<div style="font-size:12px;margin-top:3px">📝 ${esc(a.reason)}</div>`:''}
+          ${a.session?`<div style="font-size:11px;color:var(--gray-400);margin-top:2px">${esc(a.session)}</div>`:''}
+          ${ci?'<div class="rv-chip rv-done" style="margin-top:6px">✅ Checked in (in queue)</div>':''}
+        </div>
+        ${ci?'':`<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+          <button class="btn btn-primary btn-xs" style="padding:7px 12px" onclick="apptCheckIn('${esc(a.id)}')">Check In →</button>
+          <a href="tel:${esc(p.phone||'')}" style="background:#059669;color:#fff;text-decoration:none;padding:6px 12px;border-radius:7px;font-size:12px;font-weight:700;text-align:center">📞 Call</a>
+          <button class="rv-btn wa" style="justify-content:center" onclick="apptWhatsApp('${esc(a.id)}')">💬 Reminder</button>
+        </div>`}
+      </div>`; }).join('');
+    popup('modal-dash-appt',`📅 Today's Appointments <span class="card-count">${list.length}</span>`,body,
+      `<button class="btn btn-secondary" onclick="document.getElementById('modal-dash-appt').remove();navigateTo('appointments')">View all</button><button class="btn btn-primary" onclick="document.getElementById('modal-dash-appt').remove();openModal('modal-appt');populateApptModal()">+ New Appointment</button>`);
+  };
+  window.openNewTodayPopup=function(){
+    const list=DB.patients().filter(p=>(p.createdAt||'').slice(0,10)===today()).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+    const body=list.length===0?'<div class="card-empty" style="padding:30px">No new patients today</div>':list.map(p=>{
+      const q=inQueueToday(p.id); const t=new Date(p.createdAt);
+      return `<div style="padding:12px 16px;border-bottom:1px solid var(--gray-100);display:flex;gap:12px;align-items:flex-start">
+        <div class="p-avatar" style="background:${avatarBg(p.name)};color:${avatarFg(p.name)};flex-shrink:0">${initials(p.name)}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:700;cursor:pointer" ${goProfile(p.id)}>${esc(p.name)} <span style="font-size:11px;color:var(--gray-400);font-weight:500">${esc(p.id)}</span></div>
+          <div style="font-size:12px;color:var(--gray-500);margin-top:2px">${esc(smartAge(p))} · ${esc(p.gender||'')}${p.addr?' · '+esc(p.addr):''}</div>
+          <div style="font-size:12px;color:var(--gray-500);margin-top:2px">${phoneLineHTML(p)}</div>
+          <div style="font-size:11px;color:var(--gray-400);margin-top:2px">🕒 Registered: ${isNaN(t)?'':t.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div>
+          ${q?'<div class="rv-chip rv-done" style="margin-top:6px">✅ In queue</div>':''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+          ${q?'':`<button class="btn btn-primary btn-xs" style="padding:7px 12px" onclick="newPatQueue('${esc(p.id)}')">Add to queue</button>`}
+          <button class="rv-btn ok" style="justify-content:center" onclick="document.getElementById('modal-dash-new').remove();openBillingFor('${esc(p.id)}')">🧾 Bill</button>
+        </div>
+      </div>`; }).join('');
+    popup('modal-dash-new',`👶 Today's New Patients <span class="card-count">${list.length}</span>`,body,
+      `<button class="btn btn-primary" onclick="document.getElementById('modal-dash-new').remove();openModal('modal-new-patient')">+ New Patient</button>`);
+  };
+  function wireTile(id, fn, title){
+    const c=document.getElementById(id)?.closest('.stat-card');
+    if(c && !c.dataset.pop){ c.dataset.pop=1; c.classList.add('pb-clickable'); c.title=title; c.addEventListener('click',fn); }
+  }
+
+  // ═══ APPOINTMENT for NEW (unregistered) patient ═══
+  window.apptPatient=function(a){
+    if(a && a.pid){ return DB.patients().find(x=>x.id===a.pid)||{name:'Unknown Patient',id:a.pid}; }
+    const g=(a&&a.guest)||{};
+    return {name:(g.name||'Unknown')+' 🆕', id:'New', phone:g.phone||'', phoneOf:g.phoneOf||'', phoneOfOther:g.phoneOfOther||'', isGuest:true};
+  };
+  const apMode=()=>document.querySelector('input[name="appt-mode"]:checked')?.value||'reg';
+  window.apptModeChange=function(){
+    const nw=apMode()==='new';
+    document.getElementById('appt-reg-wrap').style.display=nw?'none':'';
+    document.getElementById('appt-new-wrap').style.display=nw?'':'none';
+  };
+  function setApMode(m, g){
+    const r=document.querySelector(`input[name="appt-mode"][value="${m}"]`); if(r) r.checked=true;
+    const v=(id,val)=>{ const e=document.getElementById(id); if(e) e.value=val||''; };
+    v('appt-g-name',g?.name); v('appt-g-phone',g?.phone); v('appt-g-phone-of',g?.phoneOf); v('appt-g-phone-of-other',g?.phoneOfOther);
+    const o=document.getElementById('appt-g-phone-of-other'); if(o) o.style.display=g?.phoneOf==='Other'?'':'none';
+    if(m==='reg'){ const i=document.getElementById('appt-search'); if(i){ i.value=''; i.style.display=''; } const b=document.getElementById('appt-selected'); if(b) b.style.display='none'; }
+    apptModeChange();
+  }
+  // search box in appointment modal
+  const apEl=id=>document.getElementById(id);
+  function apShowSelected(pid){
+    const p=DB.patients().find(x=>x.id===pid); const box=apEl('appt-selected'), inp=apEl('appt-search');
+    if(!box||!inp) return;
+    if(!p){ box.style.display='none'; inp.style.display=''; return; }
+    apEl('appt-patient').value=pid;
+    inp.style.display='none'; box.style.display='';
+    box.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border:1.5px solid #86EFAC;background:#F0FDF4;border-radius:9px;padding:9px 12px">
+      <div><div style="font-weight:700;font-size:14px">✅ ${esc(p.name)} <span style="font-size:11px;color:var(--gray-500);font-weight:500">${esc(p.id)}</span></div><div style="font-size:12px;color:var(--gray-500)">${esc(smartAge(p))} · ${phoneLineHTML(p)}</div></div>
+      <a href="#" onclick="event.preventDefault();apptBackToSearch()" style="font-size:12px;white-space:nowrap">Change</a></div>`;
+  }
+  window.apptBackToSearch=function(){
+    const r=document.querySelector('input[name="appt-mode"][value="reg"]'); if(r) r.checked=true;
+    apEl('appt-patient').value=''; apEl('appt-selected').style.display='none';
+    const inp=apEl('appt-search'); inp.style.display=''; inp.value=''; apptModeChange(); setTimeout(()=>inp.focus(),30);
+  };
+  window.apptPick=function(pid){ apEl('appt-search-dd').style.display='none'; apShowSelected(pid); };
+  window.apptAsNew=function(){
+    const q=(apEl('appt-search').value||'').trim(); const digits=q.replace(/\D/g,'');
+    setApMode('new',{name:digits.length>=6?'':q, phone:digits.length>=6?digits.slice(-10):''});
+    setTimeout(()=>{ (apEl(digits.length>=6?'appt-g-name':(q?'appt-g-phone':'appt-g-name'))).focus(); },30);
+  };
+  window.apptSearch=function(){
+    const q=(apEl('appt-search').value||'').trim().toLowerCase(); const dd=apEl('appt-search-dd');
+    if(!q){ dd.style.display='none'; return; }
+    const qd=q.replace(/\D/g,'');
+    const res=DB.patients().filter(p=>(p.name||'').toLowerCase().includes(q) || (p.id||'').toLowerCase()===q || (qd.length>=3 && (String(p.phone||'').includes(qd)||String(p.phone2||'').includes(qd)))).slice(0,8);
+    dd.innerHTML=res.map(p=>`<div onmousedown="apptPick('${esc(p.id)}')" style="padding:9px 12px;border-bottom:1px solid var(--gray-100);cursor:pointer" onmouseover="this.style.background='#EFF6FF'" onmouseout="this.style.background=''">
+        <div style="font-weight:700;font-size:13px">${esc(p.name)} <span style="font-size:11px;color:var(--gray-400);font-weight:500">${esc(p.id)}</span></div>
+        <div style="font-size:11px;color:var(--gray-500)">${esc(smartAge(p))} · 📱 ${esc(p.phone||'—')}</div></div>`).join('')+
+      `<div onmousedown="apptAsNew()" style="padding:10px 12px;cursor:pointer;color:#2563EB;font-weight:700;font-size:13px;background:#F8FAFC">➕ ${res.length?'Not in list — ':''}Add as new patient: "${esc(apEl('appt-search').value.trim())}"</div>`;
+    dd.style.display='';
+  };
+  const _pam=window.populateApptModal;
+  window.populateApptModal=function(pid){
+    const r=_pam.apply(this,arguments);
+    if(!window._editingApptLoading) setApMode('reg',null);
+    if(pid){ const sel=document.getElementById('appt-patient'); if(sel) sel.value=pid; apShowSelected(pid); }
+    return r;
+  };
+  const _ea=window.editAppt;
+  window.editAppt=function(id){
+    const a=DB.appts().find(x=>x.id===id); window._editingApptLoading=true;
+    const r=_ea.apply(this,arguments);
+    window._editingApptLoading=false;
+    if(a){ setApMode(a.pid?'reg':'new', a.pid?null:a.guest); if(a.pid) apShowSelected(a.pid); }
+    return r;
+  };
+  function resetApptModal(){
+    window._editingApptId=null; setApMode('reg',null);
+    const h=document.querySelector('#modal-appt .modal-header h3'); if(h) h.textContent='📅 New Appointment';
+    ['appt-reason','appt-notes'].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=''; });
+  }
+  window.saveAppt=function(){
+    const g=id=>document.getElementById(id);
+    const date=g('appt-date').value, time=g('appt-time').value, reason=g('appt-reason').value.trim();
+    let pid='', guest=null;
+    if(apMode()==='new'){
+      const name=g('appt-g-name').value.trim(), phone=g('appt-g-phone').value.replace(/\D/g,'');
+      if(!name||phone.length!==10){ alert('Name and 10-digit phone number are required for a new patient'); return; }
+      const of=g('appt-g-phone-of').value;
+      guest={name, phone, phoneOf:of, phoneOfOther:of==='Other'?g('appt-g-phone-of-other').value.trim():''};
+    } else {
+      pid=g('appt-patient').value;
+      if(!pid){ alert('Search and select a patient, or click "Add as new patient"'); return; }
+    }
+    if(!date||!reason){ alert('Date and reason are required'); return; }
+    const appts=DB.appts();
+    const data={pid, guest, date, time, session:g('appt-session').value, reason, notes:g('appt-notes').value};
+    const eid=window._editingApptId; const i=eid?appts.findIndex(x=>x.id===eid):-1;
+    if(i>=0){ appts[i]={...appts[i],...data}; }
+    else appts.push({id:'A'+DB.nextId('appt'), ...data, status:'Scheduled', createdAt:new Date().toISOString()});
+    DB.set('appts',appts);
+    closeModal('modal-appt'); resetApptModal();
+    toast(i>=0?'✅ Appointment updated!':'✅ Appointment booked!');
+    if(currentSection==='appointments') renderAppointments();
+    else if(currentSection==='dashboard') renderDashboard();
+    if(document.getElementById('modal-dash-appt')) openApptPopup();
+  };
+  // Check-in: नवीन patient असेल तर आधी registration
+  const _cia=window.checkInAppointment;
+  window.checkInAppointment=function(aid){
+    const a=DB.appts().find(x=>x.id===aid);
+    if(a && !a.pid && a.guest){
+      document.getElementById('modal-dash-appt')?.remove();
+      window._guestAppt={id:aid, phone:a.guest.phone, name:(a.guest.name||'').toLowerCase(), at:Date.now()};
+      const v=(id,val)=>{ const e=document.getElementById(id); if(e) e.value=val||''; };
+      if(window._editingPatientId){ window._editingPatientId=null; }
+      v('np-name',a.guest.name); v('np-phone',a.guest.phone); v('np-phone-of',a.guest.phoneOf); v('np-phone-of-other',a.guest.phoneOfOther);
+      const o=document.getElementById('np-phone-of-other'); if(o) o.style.display=a.guest.phoneOf==='Other'?'':'none';
+      openModal('modal-new-patient');
+      toast('🆕 New patient — please complete registration first (age, gender etc.)',4000);
+      return;
+    }
+    return _cia.apply(this,arguments);
+  };
+  const _snp2=window.saveNewPatient;
+  window.saveNewPatient=function(){
+    const before=new Set(DB.patients().map(x=>x.id));
+    const r=_snp2.apply(this,arguments);
+    try{
+      const ga=window._guestAppt; const np=DB.patients().find(x=>!before.has(x.id));
+      if(ga && np && Date.now()-ga.at<30*60000 && (String(np.phone).replace(/\D/g,'')===ga.phone || (np.name||'').toLowerCase()===ga.name)){
+        window._guestAppt=null;
+        const appts=DB.appts(); const i=appts.findIndex(x=>x.id===ga.id);
+        if(i>=0){ appts[i]={...appts[i], pid:np.id, guest:null}; DB.set('appts',appts); setTimeout(()=>{ try{ _cia(ga.id); }catch(e){} toast('✅ '+np.name+' registered and added to queue'); try{ if(currentSection==='dashboard') renderDashboard(); }catch(e){} },300); }
+      }
+    }catch(e){ console.warn(e); }
+    return r;
+  };
+
   function addFollowupTile(){
     const row=document.getElementById('dash-stat-new')?.closest('.stats-row'); if(!row||document.getElementById('dash-stat-fu')) return;
-    const t=document.createElement('div'); t.className='stat-card pb-clickable'; t.title='Follow-ups पाहा'; t.onclick=openFollowupPopup;
-    t.innerHTML=`<div class="stat-icon-wrap" style="display:flex;align-items:center;justify-content:center;color:#7C3AED;background:#F5F3FF"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg></div><div class="stat-label">Today's Follow-ups</div><div class="stat-value" id="dash-stat-fu">${fuPendingCount()}</div><div class="stat-sub">Call करायचे</div>`;
+    const t=document.createElement('div'); t.className='stat-card pb-clickable'; t.title='View follow-ups'; t.onclick=openFollowupPopup;
+    t.innerHTML=`<div class="stat-icon-wrap" style="display:flex;align-items:center;justify-content:center;color:#7C3AED;background:#F5F3FF"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg></div><div class="stat-label">Today's Follow-ups</div><div class="stat-value" id="dash-stat-fu">${fuPendingCount()}</div><div class="stat-sub">To call</div>`;
     row.insertBefore(t, row.children[3]||null);
     row.style.gridTemplateColumns=`repeat(${row.children.length},1fr)`;
   }
@@ -9095,7 +9322,7 @@ function importJSON(event){
       const tot=cards.find(c=>/Total Collection/i.test(c.querySelector('.stat-label')?.textContent||''));
       const pen=cards.find(c=>/Pending/i.test(c.querySelector('.stat-label')?.textContent||''));
       if(isRecep() && tot){ tot.remove(); mc.querySelector('.stats-row').style.gridTemplateColumns='repeat(2,1fr)'; }
-      if(pen){ pen.classList.add('pb-clickable'); pen.title='Pending bills पाहा'; pen.onclick=openPendingList; }
+      if(pen){ pen.classList.add('pb-clickable'); pen.title='View pending bills'; pen.onclick=openPendingList; }
       decorateBillRows(mc);
     }catch(e){ console.warn(e); }
     return r;
@@ -9125,7 +9352,7 @@ function importJSON(event){
         const id=(row.getAttribute('onclick').match(/openPatientProfile\('([^']+)'\)/)||[])[1];
         const p=pats.find(x=>x.id===id); const nameEl=row.querySelector('.p-name');
         if(!p||!nameEl||nameEl.querySelector('[data-rv-badge]')) return;
-        nameEl.insertAdjacentHTML('beforeend',` <span data-rv-badge="${esc(p.id)}" class="rv-chip rv-done" style="padding:1px 7px;font-size:10px;${p.reviewGiven?'':'display:none'}" title="Google Review दिला">⭐ Review</span>`);
+        nameEl.insertAdjacentHTML('beforeend',` <span data-rv-badge="${esc(p.id)}" class="rv-chip rv-done" style="padding:1px 7px;font-size:10px;${p.reviewGiven?'':'display:none'}" title="Google Review given">⭐ Review</span>`);
       });
     }catch(e){ console.warn(e); }
     return r;
@@ -9140,7 +9367,7 @@ function importJSON(event){
       const nb=DB.bills().find(b=>!before.has(b.id));
       if(nb && nb.mode!=='Pending'){
         const p=DB.patients().find(x=>x.id===nb.pid);
-        if(p && !p.reviewGiven && !p.reviewAskedAt) setTimeout(()=>toast('⭐ '+p.name+' कडून अजून Google review नाही — Bill/Profile मधून मागा',4000),900);
+        if(p && !p.reviewGiven && !p.reviewAskedAt) setTimeout(()=>toast('⭐ No Google review yet from '+p.name+' — ask from Bill/Profile',4000),900);
       }
     }catch(e){}
     return r;
