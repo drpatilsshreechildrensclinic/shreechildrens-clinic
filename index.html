@@ -1471,21 +1471,23 @@ function goFullscreen(){
 }
 
 // ═══ FIREBASE AUTH LOGIN ═══
-const AUTH_DOMAIN = 'shreeclinic.app';
+// सगळे mail एकाच Gmail मध्ये येतात (Gmail "+" alias)
+const AUTH_GMAIL_USER = 'dr.patilsshreechildrensclinic';
+function authEmail(name){ return AUTH_GMAIL_USER+'+'+name+'@gmail.com'; }
 const AUTH_ROLES = {
-  ['admin@'+AUTH_DOMAIN]:'admin',
-  ['doctor@'+AUTH_DOMAIN]:'doctor',
-  ['reception@'+AUTH_DOMAIN]:'receptionist'
+  [authEmail('admin')]:'admin',
+  [authEmail('doctor')]:'doctor',
+  [authEmail('reception')]:'receptionist'
 };
 function usernameToEmail(u){
   u = (u||'').trim().toLowerCase();
   if(u.includes('@')) return u;
   const users = getAppUsers();
-  if(u===(users.admin.username||'').toLowerCase()) return 'admin@'+AUTH_DOMAIN;
-  if(u===(users.doctor.username||'').toLowerCase()) return 'doctor@'+AUTH_DOMAIN;
-  if(u===(users.reception.username||'').toLowerCase()) return 'reception@'+AUTH_DOMAIN;
-  if(u==='receptionist') return 'reception@'+AUTH_DOMAIN;
-  return u+'@'+AUTH_DOMAIN;
+  if(u===(users.admin.username||'').toLowerCase()) return authEmail('admin');
+  if(u===(users.doctor.username||'').toLowerCase()) return authEmail('doctor');
+  if(u===(users.reception.username||'').toLowerCase()) return authEmail('reception');
+  if(u==='receptionist') return authEmail('reception');
+  return authEmail(u);
 }
 async function doLoginFirebase(){
   const uname = document.getElementById('login-email').value.trim();
