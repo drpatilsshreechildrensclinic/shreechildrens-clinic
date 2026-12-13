@@ -8949,6 +8949,17 @@ function importJSON(event){
     mc.querySelectorAll('.alert-box.pay').forEach(a=>{ a.classList.add('pb-clickable'); a.onclick=openPendingList; });
     if(!isRecep()) return;
     addFollowupTile();   // फक्त reception च्या dashboard वर
+    // Reception: Follow-ups · Appointments · Today New · Pending (या क्रमाने)
+    try{
+      const row=document.getElementById('dash-stat-new')?.closest('.stats-row');
+      if(row){
+        const card=id=>document.getElementById(id)?.closest('.stat-card');
+        document.getElementById('dash-stat-total')?.closest('.stat-card')?.remove();
+        document.getElementById('dash-stat-rev')?.closest('.stat-card')?.remove();
+        ['dash-stat-fu','dash-stat-appts','dash-stat-new','dash-stat-pend'].map(card).filter(Boolean).forEach(c=>row.appendChild(c));
+        row.style.gridTemplateColumns=`repeat(${row.children.length},1fr)`;
+      }
+    }catch(e){ console.warn(e); }
     // Reception: collection लपवा
     const rev=document.getElementById('dash-stat-rev')?.closest('.stat-card');
     if(rev){ const row=rev.parentElement; rev.remove(); if(row) row.style.gridTemplateColumns=`repeat(${row.children.length},1fr)`; }
@@ -9067,7 +9078,7 @@ function importJSON(event){
     try{ const c=document.getElementById('dash-stat-fu'); if(c) c.textContent=fuPendingCount(); }catch(e){}
   };
   function addFollowupTile(){
-    const row=document.getElementById('dash-stat-total')?.closest('.stats-row'); if(!row||document.getElementById('dash-stat-fu')) return;
+    const row=document.getElementById('dash-stat-new')?.closest('.stats-row'); if(!row||document.getElementById('dash-stat-fu')) return;
     const t=document.createElement('div'); t.className='stat-card pb-clickable'; t.title='Follow-ups पाहा'; t.onclick=openFollowupPopup;
     t.innerHTML=`<div class="stat-icon-wrap" style="display:flex;align-items:center;justify-content:center;color:#7C3AED;background:#F5F3FF"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg></div><div class="stat-label">Today's Follow-ups</div><div class="stat-value" id="dash-stat-fu">${fuPendingCount()}</div><div class="stat-sub">Call करायचे</div>`;
     row.insertBefore(t, row.children[3]||null);
