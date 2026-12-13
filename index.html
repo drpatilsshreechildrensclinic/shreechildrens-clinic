@@ -644,6 +644,7 @@ svg.growth-svg{display:block;max-width:100%;height:auto}
           });
         }
         window._fsdb = firebase.firestore();
+        try{ window._fsdb.settings({experimentalAutoDetectLongPolling:true, merge:true}); }catch(e){}
         if(firebase.auth){ window._auth = firebase.auth(); window._authMode = true; }
         window._fsReady = true;
         console.log('🔥 Firebase ready');
@@ -1161,14 +1162,23 @@ const _FS_SETTINGS = new Set(['rx_settings','rx_colors','app_users','app_permiss
 const DB = {
   get(k){try{return JSON.parse(localStorage.getItem('scc_'+k)||'null')}catch{return null}},
   set(k,v){
+    // आधीची copy — फक्त बदललेले records Firebase ला पाठवण्यासाठी
+    let prevMap=null;
+    if(_FS_COLS.has(k) && Array.isArray(v)){
+      prevMap=new Map();
+      try{ (JSON.parse(localStorage.getItem('scc_'+k)||'[]')||[]).forEach(it=>{
+        const id=it&&(it.id||(it.pid&&it.date?it.pid+'_'+it.date.replace(/-/g,''):null)); if(id) prevMap.set(String(id),JSON.stringify(it)); }); }catch(e){}
+    }
     localStorage.setItem('scc_'+k,JSON.stringify(v));
     if(!window._fsReady) return;
-    // Array collections — per document sync
+    // Array collections — per document sync (फक्त नवीन/बदललेले)
     if(_FS_COLS.has(k) && Array.isArray(v)){
       v.forEach(item=>{
         if(!item) return;
         const id = item.id || (item.pid&&item.date ? item.pid+'_'+item.date.replace(/-/g,'') : null);
-        if(id) window._fsdb.collection(k).doc(String(id)).set(item).catch(e=>console.warn('FS write:',e));
+        if(!id) return;
+        if(prevMap && prevMap.get(String(id))===JSON.stringify(item)) return;
+        window._fsdb.collection(k).doc(String(id)).set(item).catch(e=>console.warn('FS write:',e));
       });
     }
     // Settings — single document sync
@@ -1661,30 +1671,7 @@ async function startFirestoreSync(){
         if(typeof refreshCurrentSection==='function') refreshCurrentSection();
       });
     });
-    // Polling — दर 3 seconds ने sync (WebChannel error fallback)
-    setInterval(async ()=>{
-      console.log('⏰ Polling...');
-      try{
-        for(const col of cols){
-          const snap = await window._fsdb.collection(col).get();
-          if(snap.empty){
-            localStorage.removeItem('scc_'+col);
-          } else {
-            // Duplicate काढा — id वरून unique करा
-            const items = snap.docs.map(d=>d.data());
-            const unique = Object.values(
-              items.reduce((acc,item)=>{
-                const id = item.id || (item.pid&&item.date ? item.pid+'_'+item.date.replace(/-/g,'') : JSON.stringify(item));
-                acc[id] = item;
-                return acc;
-              }, {})
-            );
-            localStorage.setItem('scc_'+col, JSON.stringify(unique));
-          }
-        }
-        if(typeof refreshCurrentSection==='function') refreshCurrentSection();
-      }catch(e){ console.warn('⚠️ Polling error:', e); }
-    }, 5000);
+    // (5 सेकंदांचं polling काढलं — real-time listeners पुरेसे आहेत; polling मुळे Firebase चा free quota संपत होता)
   }catch(e){ 
     console.warn('Firestore sync failed:',e);
     checkRememberedSession();
