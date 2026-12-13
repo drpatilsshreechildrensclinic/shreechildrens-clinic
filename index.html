@@ -765,8 +765,8 @@ svg.growth-svg{display:block;max-width:100%;height:auto}
         </div>
         <div class="fld"><label>Mother's Name</label><input id="np-mother" placeholder="Mother's name"/></div>
         <div class="fld"><label>Father's Name</label><input id="np-father" placeholder="Father's name"/></div>
-        <div class="fld"><label>Phone Number*</label><input id="np-phone" placeholder="9876543210" maxlength="10"/></div>
-        <div class="fld"><label>Alternate Phone</label><input id="np-phone2" placeholder="Alt number"/></div>
+        <div class="fld"><label>Phone Number*</label><input id="np-phone" placeholder="9876543210" maxlength="10"/><div style="display:flex;gap:6px;margin-top:6px"><select id="np-phone-of" onchange="document.getElementById('np-phone-of-other').style.display=this.value==='Other'?'':'none'" style="flex:1"><option value="">हा नंबर कोणाचा?</option><option value="Mother">आईचा</option><option value="Father">वडिलांचा</option><option value="Other">Other</option></select><input id="np-phone-of-other" placeholder="कोण? उदा. आजी, काका" style="flex:1;display:none"/></div></div>
+        <div class="fld"><label>Alternate Phone</label><input id="np-phone2" placeholder="Alt number"/><div style="display:flex;gap:6px;margin-top:6px"><select id="np-phone2-of" onchange="document.getElementById('np-phone2-of-other').style.display=this.value==='Other'?'':'none'" style="flex:1"><option value="">हा नंबर कोणाचा?</option><option value="Mother">आईचा</option><option value="Father">वडिलांचा</option><option value="Other">Other</option></select><input id="np-phone2-of-other" placeholder="कोण? उदा. आजी, काका" style="flex:1;display:none"/></div></div>
         <div class="fld form-full"><label>Address</label><input id="np-addr" placeholder="House No., Village, Taluka"/></div>
         <div class="fld form-full"><label>Allergies (comma separated)</label><input id="np-allergy" placeholder="e.g. Penicillin, Sulfa"/></div>
         <div class="fld form-full"><label>Notes / Special Information</label><textarea id="np-notes" placeholder="Birth history, past illness..."></textarea></div>
@@ -8948,9 +8948,10 @@ function importJSON(event){
     if(pend && !pend.dataset.pb){ pend.dataset.pb=1; pend.classList.add('pb-clickable'); pend.title='Pending bills पाहा'; pend.onclick=openPendingList; }
     mc.querySelectorAll('.alert-box.pay').forEach(a=>{ a.classList.add('pb-clickable'); a.onclick=openPendingList; });
     if(!isRecep()) return;
+    addFollowupTile();   // फक्त reception च्या dashboard वर
     // Reception: collection लपवा
     const rev=document.getElementById('dash-stat-rev')?.closest('.stat-card');
-    if(rev){ const row=rev.parentElement; rev.remove(); if(row) row.style.gridTemplateColumns='repeat(4,1fr)'; }
+    if(rev){ const row=rev.parentElement; rev.remove(); if(row) row.style.gridTemplateColumns=`repeat(${row.children.length},1fr)`; }
     const colCard=mc.querySelector('.col-grid')?.closest('.card');
     if(colCard){ colCard.id='dash-pending-card'; colCard.innerHTML=pendingCardHTML(); }
   }
@@ -8958,7 +8959,120 @@ function importJSON(event){
   window.renderDashboard=function(){ const r=_rd.apply(this,arguments); try{decorateDashboard();}catch(e){console.warn(e)} return r; };
   const _uds=window.updateDashboardStats;
   if(_uds) window.updateDashboardStats=function(){ const r=_uds.apply(this,arguments);
-    try{ const c=document.getElementById('dash-pending-card'); if(c) c.innerHTML=pendingCardHTML(); }catch(e){} return r; };
+    try{ const c=document.getElementById('dash-pending-card'); if(c) c.innerHTML=pendingCardHTML(); }catch(e){}
+    try{ const f=document.getElementById('dash-stat-fu'); if(f) f.textContent=fuPendingCount(); }catch(e){} return r; };
+
+  // ═══ PHONE OWNER (आई / वडील / Other) ═══
+  function phoneWho(of, other){
+    if(of==='Mother') return 'आईचा'; if(of==='Father') return 'वडिलांचा';
+    if(of==='Other') return other? other : 'Other'; return '';
+  }
+  window._phoneWho=phoneWho;
+  function readPhoneOf(){
+    const g=id=>document.getElementById(id);
+    return { phoneOf:g('np-phone-of')?.value||'', phoneOfOther:(g('np-phone-of')?.value==='Other'?(g('np-phone-of-other')?.value||'').trim():''),
+             phone2Of:g('np-phone2-of')?.value||'', phone2OfOther:(g('np-phone2-of')?.value==='Other'?(g('np-phone2-of-other')?.value||'').trim():'') };
+  }
+  function fillPhoneOf(p){
+    [['np-phone',p?.phoneOf,p?.phoneOfOther],['np-phone2',p?.phone2Of,p?.phone2OfOther]].forEach(([id,of,oth])=>{
+      const s=document.getElementById(id+'-of'), o=document.getElementById(id+'-of-other'); if(!s||!o) return;
+      s.value=of||''; o.value=oth||''; o.style.display=of==='Other'?'':'none';
+    });
+  }
+  const _snp=window.saveNewPatient;
+  window.saveNewPatient=function(){
+    const info=readPhoneOf(); const before=new Set(DB.patients().map(x=>x.id));
+    const r=_snp.apply(this,arguments);
+    try{ const np=DB.patients().find(x=>!before.has(x.id)); if(np){ updatePatient(np.id, info); fillPhoneOf(null); } }catch(e){ console.warn(e); }
+    return r;
+  };
+  const _upd=window.updatePatient;
+  window.updatePatient=function(){
+    const info=readPhoneOf(); const pid=window._editingPatientId;
+    if(pid){ const ps=DB.patients(); const i=ps.findIndex(x=>x.id===pid); if(i>=0){ ps[i]={...ps[i],...info}; localStorage.setItem('scc_patients',JSON.stringify(ps)); } }
+    const r=_upd.apply(this,arguments);   // हे सगळं (phoneOf सह) Firebase ला save करतं
+    fillPhoneOf(null);
+    return r;
+  };
+  const _ep=window.editPatient;
+  window.editPatient=function(pid){ const r=_ep.apply(this,arguments); try{ fillPhoneOf(DB.patients().find(x=>x.id===pid)); }catch(e){} return r; };
+  function phoneLineHTML(p){
+    const a=p.phone?`📱 <a href="tel:${esc(p.phone)}" style="color:inherit">${esc(p.phone)}</a>${phoneWho(p.phoneOf,p.phoneOfOther)?' <b>('+esc(phoneWho(p.phoneOf,p.phoneOfOther))+')</b>':''}`:'📱 —';
+    const b=p.phone2?` · 📱 <a href="tel:${esc(p.phone2)}" style="color:inherit">${esc(p.phone2)}</a>${phoneWho(p.phone2Of,p.phone2OfOther)?' <b>('+esc(phoneWho(p.phone2Of,p.phone2OfOther))+')</b>':''}`:'';
+    return a+b;
+  }
+
+  // ═══ TODAY'S FOLLOW-UPS — stat card + popup ═══
+  function getFollowups(){
+    const t=today(), tDate=new Date(t);
+    const visits=DB.visits(), pats=DB.patients(), done=DB.get('done_calls')||{};
+    const latest={};
+    visits.forEach(v=>{ if(!v.followup||!v.pid) return; const cur=latest[v.pid]; if(!cur||(v.date||'')>(cur.date||'')) latest[v.pid]=v; });
+    const out=[];
+    Object.values(latest).forEach(v=>{
+      const diff=Math.round((new Date(v.followup)-tDate)/86400000);
+      if(diff>1 || diff<-30) return;               // उद्यापर्यंतचे + 30 दिवसांपर्यंत राहिलेले
+      const p=pats.find(x=>x.id===v.pid); if(!p) return;
+      const came=visits.some(o=>o.pid===v.pid && o.id!==v.id && (o.date||'')>=v.followup);
+      if(came && diff<0) return;                    // जुना follow-up, patient येऊन गेला
+      out.push({v,p,diff,came,called:done[v.id]||null});
+    });
+    out.sort((a,b)=>a.diff-b.diff);
+    return out;
+  }
+  function fuPendingCount(){ return getFollowups().filter(f=>f.diff<=0 && !f.came && !f.called).length; }
+  function fuLabel(d){ return d<0?`<span style="color:#DC2626;font-weight:700">${-d} दिवस उशीर</span>`:d===0?'<span style="color:#D97706;font-weight:700">आज</span>':'<span style="color:#2563EB;font-weight:700">उद्या</span>'; }
+  window.fuWhatsApp=function(vid){
+    const v=DB.visits().find(x=>x.id===vid); if(!v) return;
+    const p=DB.patients().find(x=>x.id===v.pid); const ph=p&&waPhone(p);
+    if(!ph){ alert('या patient चा phone नंबर बरोबर नाही'); return; }
+    const msg=`नमस्कार 🙏\n${p.name} यांचा Dr. Patil's Shree Children's Clinic मध्ये follow-up ${fmtDate(v.followup)} रोजी आहे.\nकृपया वेळेत clinic ला भेट द्या.\nधन्यवाद!`;
+    window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(msg),'_blank');
+    if(typeof markCallDone==='function') markCallDone(vid);
+    openFollowupPopup();
+  };
+  window.fuCall=function(vid){ setTimeout(()=>{ if(typeof markCallDone==='function') markCallDone(vid); openFollowupPopup(); },1000); };
+  window.fuUndo=function(vid){ if(typeof undoCallDone==='function') undoCallDone(vid); openFollowupPopup(); };
+  window.openFollowupPopup=function(){
+    const old=document.getElementById('modal-followups'); const scroll=old?.querySelector('.modal')?.scrollTop||0; old?.remove();
+    const list=getFollowups(); const showDx=!isRecep();
+    const row=({v,p,diff,came,called})=>{
+      const dx=(v.diagnosis||v.diag||[]).filter(Boolean).join(', '), cc=(v.cc||[]).filter(Boolean).join(', ');
+      return `<div style="padding:12px 16px;border-bottom:1px solid var(--gray-100);${came?'opacity:.55':''}">
+        <div style="display:flex;align-items:flex-start;gap:10px">
+          <div class="p-avatar" style="background:${avatarBg(p.name)};color:${avatarFg(p.name)};flex-shrink:0">${initials(p.name)}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:14px;font-weight:700;cursor:pointer" onclick="document.getElementById('modal-followups').remove();navigateTo('patients');openPatientProfile('${esc(p.id)}')">${esc(p.name)} <span style="font-size:11px;color:var(--gray-400);font-weight:500">${esc(p.id)}</span></div>
+            <div style="font-size:12px;color:var(--gray-500);margin-top:2px">${esc(smartAge(p))} · ${phoneLineHTML(p)}</div>
+            <div style="font-size:12px;margin-top:4px">📅 Follow-up: <b>${esc(fmtDate(v.followup))}</b> · ${fuLabel(diff)}</div>
+            <div style="font-size:12px;color:var(--gray-500);margin-top:2px">शेवटची visit: ${esc(fmtDate(v.date))}${showDx&&(dx||cc)?' · '+esc(dx||cc):''}</div>
+            ${came?'<div class="rv-chip rv-done" style="margin-top:6px">✅ Patient आला</div>':called?`<div class="rv-chip rv-asked" style="margin-top:6px">📞 संपर्क केला · ${esc(fmtDate(called))} <a href="#" onclick="event.preventDefault();fuUndo('${esc(v.id)}')" style="margin-left:6px;color:#64748B">Undo</a></div>`:''}
+          </div>
+          ${came?'':`<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+            <a href="tel:${esc(p.phone)}" onclick="fuCall('${esc(v.id)}')" style="background:#059669;color:#fff;text-decoration:none;padding:7px 16px;border-radius:8px;font-size:12px;font-weight:700;text-align:center">📞 Call</a>
+            <button class="rv-btn wa" style="justify-content:center" onclick="fuWhatsApp('${esc(v.id)}')">💬 WhatsApp</button>
+          </div>`}
+        </div></div>`;
+    };
+    const grp=(title,arr)=>arr.length?`<div style="padding:8px 16px;background:var(--gray-50);font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--gray-600)">${title} (${arr.length})</div>`+arr.map(row).join(''):'';
+    const m=document.createElement('div'); m.className='modal-overlay open'; m.id='modal-followups';
+    m.onclick=e=>{ if(e.target===m) m.remove(); };
+    m.innerHTML=`<div class="modal" style="max-width:560px">
+      <div class="modal-header"><h3>📋 Follow-ups</h3><button class="modal-close" onclick="document.getElementById('modal-followups').remove()">✕</button></div>
+      ${list.length===0?'<div class="card-empty" style="padding:30px">✅ आज कोणताही follow-up नाही</div>':
+        grp('⚠️ राहिलेले (तारीख गेली)',list.filter(f=>f.diff<0))+grp('📅 आज',list.filter(f=>f.diff===0))+grp('🔜 उद्या',list.filter(f=>f.diff===1))}
+    </div>`;
+    document.body.appendChild(m);
+    m.querySelector('.modal').scrollTop=scroll;
+    try{ const c=document.getElementById('dash-stat-fu'); if(c) c.textContent=fuPendingCount(); }catch(e){}
+  };
+  function addFollowupTile(){
+    const row=document.getElementById('dash-stat-total')?.closest('.stats-row'); if(!row||document.getElementById('dash-stat-fu')) return;
+    const t=document.createElement('div'); t.className='stat-card pb-clickable'; t.title='Follow-ups पाहा'; t.onclick=openFollowupPopup;
+    t.innerHTML=`<div class="stat-icon-wrap" style="display:flex;align-items:center;justify-content:center;color:#7C3AED;background:#F5F3FF"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg></div><div class="stat-label">Today's Follow-ups</div><div class="stat-value" id="dash-stat-fu">${fuPendingCount()}</div><div class="stat-sub">Call करायचे</div>`;
+    row.insertBefore(t, row.children[3]||null);
+    row.style.gridTemplateColumns=`repeat(${row.children.length},1fr)`;
+  }
 
   // ═══ WRAP: Billing section ═══
   const _rb=window.renderBillingSection;
@@ -8983,6 +9097,7 @@ function importJSON(event){
     try{
       const p=DB.patients().find(x=>x.id===pid);
       const info=document.querySelector('.patient-profile-card > div[style*="flex:1"]');
+      if(info && p && (p.phoneOf||p.phone2Of)) info.insertAdjacentHTML('beforeend', `<div class="profile-meta">${phoneLineHTML(p)}</div>`);
       if(info && p) info.insertAdjacentHTML('beforeend', reviewWidget(p));
       decorateBillRows(document.getElementById('pt-bills'));
     }catch(e){ console.warn(e); }
