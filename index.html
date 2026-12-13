@@ -1209,6 +1209,7 @@ const DB = {
 // SEED DATA (first run)
 // ═══════════════════════════════════════════════
 (function seedIfEmpty(){
+  return; // Demo data (Arjun Patil, Priya More...) बंद — ते पुन्हा पुन्हा येत होते
   if(localStorage.getItem('scc_seeded')) return; // आधीच seed झाला आहे
   if(DB.patients().length>0){ localStorage.setItem('scc_seeded','1'); return; }
   const pats=[
