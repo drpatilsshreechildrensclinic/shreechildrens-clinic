@@ -4567,7 +4567,7 @@ function calcBillTotal(){
   document.getElementById('bill-total-val').textContent='₹'+total.toFixed(0);
 }
 
-function saveBill(){
+function saveBill_old_unused(){ // duplicate होता — edit bill चं duplicate bill बनायचं
   const pid=document.getElementById('bill-patient').value;
   if(!pid){alert('Select Patient');return;}
   const items=[];
@@ -8746,5 +8746,281 @@ function importJSON(event){
       });
     }
   </script>
+<script>
+// ═══════════════════════════════════════════════
+// ADD-ON: Reception billing rules + Pending bill popup + Google Review
+// ═══════════════════════════════════════════════
+(function(){
+  const isRecep = ()=>currentRole==='receptionist';
+  const esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const today = ()=>new Date().toISOString().slice(0,10);
+  const fmtDate = d=>{ if(!d) return ''; const x=new Date(d); return isNaN(x)?d:x.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); };
+
+  // review link Firebase मध्ये sync व्हावा
+  try{ _FS_SETTINGS.add('review_link'); }catch(e){}
+
+  // ── STYLE ──
+  const st=document.createElement('style');
+  st.textContent=`
+    .rv-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:100px}
+    .rv-done{background:#ECFDF5;color:#047857;border:1px solid #A7F3D0}
+    .rv-asked{background:#FFFBEB;color:#B45309;border:1px solid #FDE68A}
+    .rv-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+    .rv-btn{border-radius:7px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border:1px solid}
+    .rv-btn.wa{background:#F0FDF4;color:#15803D;border-color:#86EFAC}
+    .rv-btn.ok{background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE}
+    .rv-btn.undo{background:#fff;color:#64748B;border-color:#E2E8F0;font-weight:500;padding:4px 9px}
+    .pb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--gray-100);cursor:pointer}
+    .pb-row:hover{background:#FEF2F2}
+    .pb-pay{flex:1;min-width:90px;padding:11px;border-radius:9px;border:1.5px solid;font-size:14px;font-weight:700;cursor:pointer;background:#fff}
+    tr.pb-click{cursor:pointer} tr.pb-click:hover td{background:#FEF2F2}
+    .pb-clickable{cursor:pointer;transition:box-shadow .15s} .pb-clickable:hover{box-shadow:0 0 0 2px #FECACA}
+  `;
+  document.head.appendChild(st);
+
+  // ── PATIENT UPDATE HELPER ──
+  function updatePatient(pid, patch){
+    const ps=DB.patients(); const i=ps.findIndex(p=>p.id===pid);
+    if(i<0) return null;
+    ps[i]={...ps[i],...patch}; DB.set('patients',ps); return ps[i];
+  }
+
+  // ═══ GOOGLE REVIEW ═══
+  function getReviewLink(){ return DB.get('review_link')||''; }
+  window.setReviewLink = function(){
+    const cur=getReviewLink();
+    const v=prompt('Clinic चा Google Review link टाका\n(Google Maps → तुमचं clinic → "Share" किंवा "Ask for reviews" मधून copy करा):', cur);
+    if(v===null) return false;
+    const link=v.trim();
+    if(link && !/^https?:\/\//i.test(link)){ alert('Link https:// ने सुरू व्हायला हवी'); return false; }
+    DB.set('review_link', link||null);
+    toast(link?'✅ Review link save झाला':'Review link काढला');
+    return !!link;
+  };
+  function waPhone(p){
+    let d=String(p.phone||'').replace(/\D/g,'');
+    if(d.length===11 && d[0]==='0') d=d.slice(1);
+    if(d.length===10) d='91'+d;
+    return d.length>=11?d:'';
+  }
+  window.askReview = function(pid){
+    const p=DB.patients().find(x=>x.id===pid); if(!p) return;
+    if(p.reviewGiven){ toast('⭐ या patient ने आधीच review दिला आहे'); return; }
+    if(p.reviewAskedAt && !confirm(`${p.name} ला ${fmtDate(p.reviewAskedAt)} रोजी आधीच review link पाठवली आहे.\nपुन्हा पाठवायची का?`)) return;
+    let link=getReviewLink();
+    if(!link){ if(!setReviewLink()) return; link=getReviewLink(); }
+    const phone=waPhone(p);
+    if(!phone){ alert('या patient चा phone नंबर बरोबर नाही'); return; }
+    const clinic=(()=>{ try{ return JSON.parse(DB.get('rx_settings')||'null')?.clinicName; }catch(e){ return (DB.get('rx_settings')||{}).clinicName; } })() || "Dr. Patil's Shree Children's Clinic";
+    const msg=`नमस्कार 🙏\n${clinic} ला भेट दिल्याबद्दल धन्यवाद!\nआमच्या सेवेबद्दल Google वर आपला अभिप्राय (review) दिलात तर आम्हाला खूप मदत होईल:\n${link}`;
+    window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');
+    updatePatient(pid,{reviewAskedAt:new Date().toISOString()});
+    refreshReviewWidgets(pid);
+  };
+  window.markReviewGiven = function(pid, given){
+    if(given===false && !confirm('Review दिला ही खूण काढायची का?')) return;
+    updatePatient(pid, given===false ? {reviewGiven:false, reviewDate:null} : {reviewGiven:true, reviewDate:new Date().toISOString()});
+    toast(given===false?'खूण काढली':'⭐ Review दिला — खूण केली');
+    refreshReviewWidgets(pid);
+  };
+  function reviewWidget(p){
+    if(!p) return '';
+    if(p.reviewGiven){
+      return `<div class="rv-box" data-rv="${esc(p.id)}"><span class="rv-chip rv-done">⭐ Google Review दिला${p.reviewDate?' · '+fmtDate(p.reviewDate):''}</span>
+        ${!isRecep()?`<button class="rv-btn undo" onclick="event.stopPropagation();markReviewGiven('${esc(p.id)}',false)">खूण काढा</button>`:''}</div>`;
+    }
+    return `<div class="rv-box" data-rv="${esc(p.id)}">
+      ${p.reviewAskedAt?`<span class="rv-chip rv-asked">📨 Link पाठवली · ${fmtDate(p.reviewAskedAt)}</span>`:''}
+      <button class="rv-btn wa" onclick="event.stopPropagation();askReview('${esc(p.id)}')">💬 ${p.reviewAskedAt?'पुन्हा पाठवा':'Review मागा (WhatsApp)'}</button>
+      <button class="rv-btn ok" onclick="event.stopPropagation();markReviewGiven('${esc(p.id)}',true)">✅ Review दिला</button>
+    </div>`;
+  }
+  function refreshReviewWidgets(pid){
+    const p=DB.patients().find(x=>x.id===pid);
+    document.querySelectorAll(`[data-rv="${CSS.escape(pid)}"]`).forEach(el=>{ el.outerHTML=reviewWidget(p); });
+    document.querySelectorAll(`[data-rv-badge="${CSS.escape(pid)}"]`).forEach(el=>{ el.style.display=p&&p.reviewGiven?'':'none'; });
+  }
+  window._reviewWidget = reviewWidget;
+
+  // ═══ PENDING BILL POPUP ═══
+  function closePB(){ document.getElementById('modal-pending-bill')?.remove(); }
+  window.closePendingBill = closePB;
+  window.openPendingBill = function(bid){
+    closePB(); document.getElementById('modal-pending-list')?.remove();
+    const b=DB.bills().find(x=>x.id===bid); if(!b) return;
+    const p=DB.patients().find(x=>x.id===b.pid)||{name:'—',id:b.pid};
+    const pending=b.mode==='Pending';
+    const m=document.createElement('div');
+    m.className='modal-overlay open'; m.id='modal-pending-bill';
+    m.onclick=e=>{ if(e.target===m) closePB(); };
+    m.innerHTML=`
+      <div class="modal" style="max-width:440px">
+        <div class="modal-header"><h3>${pending?'🔴 Pending Bill':'🧾 Bill'} · #${esc(b.receipt)}</h3><button class="modal-close" onclick="closePendingBill()">✕</button></div>
+        <div class="modal-body" style="padding:18px 20px">
+          <div style="font-size:16px;font-weight:800;color:var(--gray-900)">${esc(p.name)}</div>
+          <div style="font-size:12px;color:var(--gray-500);margin-top:2px">${esc(p.id)} · ${esc(b.date)}${p.phone?' · 📱 '+esc(p.phone):''}</div>
+          <div style="margin:14px 0;border:1px solid var(--gray-200);border-radius:10px;overflow:hidden">
+            ${(b.items||[]).map(i=>`<div style="display:flex;justify-content:space-between;padding:8px 12px;font-size:13px;border-bottom:1px solid var(--gray-100)"><span>${esc(i.desc)}</span><span>₹${esc(i.amt)}</span></div>`).join('')}
+            ${b.discount?`<div style="display:flex;justify-content:space-between;padding:8px 12px;font-size:12px;color:var(--gray-500)"><span>Discount</span><span>${esc(b.discount)}%</span></div>`:''}
+            <div style="display:flex;justify-content:space-between;padding:10px 12px;font-size:16px;font-weight:800;background:${pending?'#FEF2F2':'#F0FDF4'}"><span>एकूण</span><span>₹${esc(b.total)}</span></div>
+          </div>
+          ${pending?`
+            <div style="font-size:12px;font-weight:700;color:var(--gray-600);margin-bottom:8px">पैसे मिळाले? Mode निवडा:</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="pb-pay" style="border-color:#059669;color:#059669" onclick="payPendingBill('${esc(b.id)}','Cash')">💵 Cash</button>
+              <button class="pb-pay" style="border-color:#1D6FA4;color:#1D6FA4" onclick="payPendingBill('${esc(b.id)}','UPI')">📱 UPI</button>
+              <button class="pb-pay" style="border-color:#7C3AED;color:#7C3AED" onclick="payPendingBill('${esc(b.id)}','Card')">💳 Card</button>
+            </div>`:`<div class="rv-chip rv-done" style="font-size:12px">✅ Paid · ${esc(b.mode)}</div>`}
+          <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--gray-200)">
+            <div style="font-size:12px;font-weight:700;color:var(--gray-600)">Google Review</div>
+            ${reviewWidget(DB.patients().find(x=>x.id===b.pid))}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closePendingBill()">Close</button>
+          <button class="btn btn-primary" onclick="printBillById('${esc(b.id)}')">🖨 Print</button>
+        </div>
+      </div>`;
+    document.body.appendChild(m);
+  };
+  window.payPendingBill = function(bid, mode){
+    const bills=DB.bills(); const i=bills.findIndex(x=>x.id===bid); if(i<0) return;
+    bills[i]={...bills[i], mode, paidAt:new Date().toISOString()};
+    DB.set('bills',bills);
+    toast('✅ Bill paid — '+mode);
+    openPendingBill(bid);           // popup paid स्वरूपात परत दाखवा (Print + Review)
+    try{ refreshCurrentSection(); }catch(e){}
+    if(currentSection==='patients' && currentPatientId && document.querySelector('.patient-profile-card')) openPatientProfile(currentPatientId);
+  };
+  window.openPendingList = function(){
+    document.getElementById('modal-pending-list')?.remove();
+    const pats=DB.patients();
+    const list=DB.bills().filter(b=>b.mode==='Pending').sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    const m=document.createElement('div');
+    m.className='modal-overlay open'; m.id='modal-pending-list';
+    m.onclick=e=>{ if(e.target===m) m.remove(); };
+    m.innerHTML=`
+      <div class="modal" style="max-width:480px">
+        <div class="modal-header"><h3>🔴 Pending Bills <span class="card-count">${list.length}</span></h3><button class="modal-close" onclick="document.getElementById('modal-pending-list').remove()">✕</button></div>
+        ${list.length===0?'<div class="card-empty" style="padding:30px">✅ कोणतंही bill pending नाही</div>':
+          list.map(b=>{ const p=pats.find(x=>x.id===b.pid)||{name:'—'};
+            return `<div class="pb-row" onclick="openPendingBill('${esc(b.id)}')">
+              <div><div style="font-weight:700;font-size:13px">${esc(p.name)}</div><div style="font-size:11px;color:var(--gray-500)">#${esc(b.receipt)} · ${esc(b.date)}</div></div>
+              <div style="font-weight:800;color:#DC2626">₹${esc(b.total)} ›</div></div>`; }).join('')}
+      </div>`;
+    document.body.appendChild(m);
+  };
+
+  // ── bills table/cards post-process: pending row click, reception restrictions ──
+  function decorateBillRows(root){
+    if(!root) return;
+    const bills=DB.bills();
+    root.querySelectorAll('button[onclick^="printBillById("]').forEach(btn=>{
+      const id=(btn.getAttribute('onclick').match(/printBillById\('([^']+)'\)/)||[])[1];
+      const b=bills.find(x=>x.id===id); if(!b) return;
+      const row=btn.closest('tr')||btn.closest('.card');
+      if(!row) return;
+      row.querySelectorAll('button[onclick^="deleteBill"]').forEach(d=>{ if(isRecep()) d.remove(); });
+      if(isRecep() && b.mode!=='Pending') row.querySelectorAll('button[onclick^="editBill("]').forEach(e=>e.remove());
+      if(b.mode==='Pending'){
+        row.classList.add(row.tagName==='TR'?'pb-click':'pb-clickable');
+        row.title='Click करा — पैसे घ्या / Print';
+        row.addEventListener('click',e=>{ if(e.target.closest('button')) return; openPendingBill(b.id); });
+        row.querySelectorAll('.badge.red').forEach(bd=>{ bd.style.cursor='pointer'; });
+      }
+    });
+  }
+
+  // ═══ WRAP: Dashboard ═══
+  function pendingCardHTML(){
+    const pats=DB.patients();
+    const list=DB.bills().filter(b=>b.mode==='Pending').sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    return `<div class="card-header"><div class="card-title">🔴 Pending Bills <span class="card-count">${list.length}</span></div>
+        ${list.length?`<div class="card-more" style="cursor:pointer" onclick="openPendingList()">सर्व पाहा →</div>`:''}</div>
+      ${list.length===0?'<div class="card-empty" style="padding:22px">✅ कोणतंही bill pending नाही</div>':
+        list.slice(0,6).map(b=>{ const p=pats.find(x=>x.id===b.pid)||{name:'—'};
+          return `<div class="pb-row" onclick="openPendingBill('${esc(b.id)}')"><div><div style="font-weight:700;font-size:13px">${esc(p.name)}</div><div style="font-size:11px;color:var(--gray-500)">#${esc(b.receipt)} · ${esc(b.date)}</div></div><div style="font-weight:800;color:#DC2626">₹${esc(b.total)} ›</div></div>`; }).join('')}`;
+  }
+  function decorateDashboard(){
+    const mc=document.getElementById('main-content'); if(!mc) return;
+    // Pending tile + alert → popup
+    const pend=document.getElementById('dash-stat-pend')?.closest('.stat-card');
+    if(pend && !pend.dataset.pb){ pend.dataset.pb=1; pend.classList.add('pb-clickable'); pend.title='Pending bills पाहा'; pend.onclick=openPendingList; }
+    mc.querySelectorAll('.alert-box.pay').forEach(a=>{ a.classList.add('pb-clickable'); a.onclick=openPendingList; });
+    if(!isRecep()) return;
+    // Reception: collection लपवा
+    const rev=document.getElementById('dash-stat-rev')?.closest('.stat-card');
+    if(rev){ const row=rev.parentElement; rev.remove(); if(row) row.style.gridTemplateColumns='repeat(4,1fr)'; }
+    const colCard=mc.querySelector('.col-grid')?.closest('.card');
+    if(colCard){ colCard.id='dash-pending-card'; colCard.innerHTML=pendingCardHTML(); }
+  }
+  const _rd=window.renderDashboard;
+  window.renderDashboard=function(){ const r=_rd.apply(this,arguments); try{decorateDashboard();}catch(e){console.warn(e)} return r; };
+  const _uds=window.updateDashboardStats;
+  if(_uds) window.updateDashboardStats=function(){ const r=_uds.apply(this,arguments);
+    try{ const c=document.getElementById('dash-pending-card'); if(c) c.innerHTML=pendingCardHTML(); }catch(e){} return r; };
+
+  // ═══ WRAP: Billing section ═══
+  const _rb=window.renderBillingSection;
+  window.renderBillingSection=function(){
+    const r=_rb.apply(this,arguments);
+    try{
+      const mc=document.getElementById('main-content');
+      const cards=[...mc.querySelectorAll('.stats-row .stat-card')];
+      const tot=cards.find(c=>/Total Collection/i.test(c.querySelector('.stat-label')?.textContent||''));
+      const pen=cards.find(c=>/Pending/i.test(c.querySelector('.stat-label')?.textContent||''));
+      if(isRecep() && tot){ tot.remove(); mc.querySelector('.stats-row').style.gridTemplateColumns='repeat(2,1fr)'; }
+      if(pen){ pen.classList.add('pb-clickable'); pen.title='Pending bills पाहा'; pen.onclick=openPendingList; }
+      decorateBillRows(mc);
+    }catch(e){ console.warn(e); }
+    return r;
+  };
+
+  // ═══ WRAP: Patient profile (review + bills) ═══
+  const _opp=window.openPatientProfile;
+  window.openPatientProfile=function(pid){
+    const r=_opp.apply(this,arguments);
+    try{
+      const p=DB.patients().find(x=>x.id===pid);
+      const info=document.querySelector('.patient-profile-card > div[style*="flex:1"]');
+      if(info && p) info.insertAdjacentHTML('beforeend', reviewWidget(p));
+      decorateBillRows(document.getElementById('pt-bills'));
+    }catch(e){ console.warn(e); }
+    return r;
+  };
+
+  // ═══ WRAP: Patients list — ⭐ badge ═══
+  const _rp=window.renderPatients;
+  window.renderPatients=function(){
+    const r=_rp.apply(this,arguments);
+    try{
+      const pats=DB.patients();
+      document.querySelectorAll('#main-content .p-row[onclick*="openPatientProfile("]').forEach(row=>{
+        const id=(row.getAttribute('onclick').match(/openPatientProfile\('([^']+)'\)/)||[])[1];
+        const p=pats.find(x=>x.id===id); const nameEl=row.querySelector('.p-name');
+        if(!p||!nameEl||nameEl.querySelector('[data-rv-badge]')) return;
+        nameEl.insertAdjacentHTML('beforeend',` <span data-rv-badge="${esc(p.id)}" class="rv-chip rv-done" style="padding:1px 7px;font-size:10px;${p.reviewGiven?'':'display:none'}" title="Google Review दिला">⭐ Review</span>`);
+      });
+    }catch(e){ console.warn(e); }
+    return r;
+  };
+
+  // ═══ After saving a paid bill → review reminder (once) ═══
+  const _sb=window.saveBill;
+  window.saveBill=function(){
+    const before=new Set(DB.bills().map(b=>b.id));
+    const r=_sb.apply(this,arguments);
+    try{
+      const nb=DB.bills().find(b=>!before.has(b.id));
+      if(nb && nb.mode!=='Pending'){
+        const p=DB.patients().find(x=>x.id===nb.pid);
+        if(p && !p.reviewGiven && !p.reviewAskedAt) setTimeout(()=>toast('⭐ '+p.name+' कडून अजून Google review नाही — Bill/Profile मधून मागा',4000),900);
+      }
+    }catch(e){}
+    return r;
+  };
+})();
+
+</script>
 </body>
 </html>
