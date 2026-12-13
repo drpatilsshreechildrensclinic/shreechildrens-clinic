@@ -1696,7 +1696,11 @@ async function startFirestoreSync(){
 // ═══════════════════════════════════════════════
 function checkRememberedSession(){
   if(window._authMode){
-    if(document.getElementById('page-app').classList.contains('active') && typeof refreshCurrentSection==='function') refreshCurrentSection();
+    // पहिल्यांदा data आल्यावर पूर्ण page पुन्हा दाखवा (dashboard चे सगळे cards)
+    if(document.getElementById('page-app').classList.contains('active')){
+      if(currentSection==='dashboard' && typeof renderDashboard==='function') renderDashboard();
+      else if(typeof refreshCurrentSection==='function') refreshCurrentSection();
+    }
     return;
   }
   let sessRole=null; try{ sessRole=sessionStorage.getItem('scc_session_role'); }catch(e){}
@@ -2257,11 +2261,11 @@ function openPatientProfile(pid){
     <!-- VISITS -->
     <div id="pt-visits">
       ${visits.length===0?'<div class="card-empty"><div class="card-empty-icon">📋</div>अजून No visits found</div>':
-        visits.map(v=>`
+        visits.map((v,vi)=>`
           <div class="card" style="margin-bottom:10px" id="vc-${v.id}">
             <div class="card-header">
               <div class="card-title">
-                <span style="background:var(--primary);color:white;font-size:10px;font-weight:800;padding:2px 8px;border-radius:100px;margin-right:4px">#${visitNum}</span>
+                <span style="background:var(--primary);color:white;font-size:10px;font-weight:800;padding:2px 8px;border-radius:100px;margin-right:4px">#${visits.length-vi}</span>
                 📋 ${v.date}
                 <span style="font-size:11px;font-weight:400;color:var(--gray-400);margin-left:6px">${(v.diagnosis||[]).join(', ')||''}</span>
               </div>
@@ -3000,7 +3004,10 @@ function quickAddToQueue(pid){
 }
 
 function openAddToQueue(){
+  document.getElementById('modal-add-queue')?.remove();
   const modal = document.createElement('div');
+  modal.className = 'modal-overlay open';
+  modal.id = 'modal-add-queue';
   modal.innerHTML = `
     <div class="modal" style="max-width:440px">
       <div class="modal-header"><h3>+ Add to Queue</h3><button class="modal-close" onclick="document.getElementById('modal-add-queue').remove()">×</button></div>
@@ -8874,7 +8881,7 @@ function importJSON(event){
     const pending=b.mode==='Pending';
     const m=document.createElement('div');
     m.className='modal-overlay open'; m.id='modal-pending-bill';
-    m.onclick=e=>{ if(e.target===m) closePB(); };
+    m.onclick=e=>{ if(e.target===m) m.querySelector('.modal')?.animate([{transform:'scale(1)'},{transform:'scale(1.015)'},{transform:'scale(1)'}],{duration:180}); };
     m.innerHTML=`
       <div class="modal" style="max-width:440px">
         <div class="modal-header"><h3>${pending?'🔴 Pending Bill':'🧾 Bill'} · #${esc(b.receipt)}</h3><button class="modal-close" onclick="closePendingBill()">✕</button></div>
@@ -8920,7 +8927,7 @@ function importJSON(event){
     const list=DB.bills().filter(b=>b.mode==='Pending').sort((a,b)=>(b.date||'').localeCompare(a.date||''));
     const m=document.createElement('div');
     m.className='modal-overlay open'; m.id='modal-pending-list';
-    m.onclick=e=>{ if(e.target===m) m.remove(); };
+    m.onclick=e=>{ if(e.target===m) m.querySelector('.modal')?.animate([{transform:'scale(1)'},{transform:'scale(1.015)'},{transform:'scale(1)'}],{duration:180}); };
     m.innerHTML=`
       <div class="modal" style="max-width:480px">
         <div class="modal-header"><h3>🔴 Pending Bills <span class="card-count">${list.length}</span></h3><button class="modal-close" onclick="document.getElementById('modal-pending-list').remove()">✕</button></div>
@@ -9091,7 +9098,7 @@ function importJSON(event){
     };
     const grp=(title,arr)=>arr.length?`<div style="padding:8px 16px;background:var(--gray-50);font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--gray-600)">${title} (${arr.length})</div>`+arr.map(row).join(''):'';
     const m=document.createElement('div'); m.className='modal-overlay open'; m.id='modal-followups';
-    m.onclick=e=>{ if(e.target===m) m.remove(); };
+    m.onclick=e=>{ if(e.target===m) m.querySelector('.modal')?.animate([{transform:'scale(1)'},{transform:'scale(1.015)'},{transform:'scale(1)'}],{duration:180}); };
     m.innerHTML=`<div class="modal" style="max-width:560px">
       <div class="modal-header"><h3>📋 Follow-ups</h3><button class="modal-close" onclick="document.getElementById('modal-followups').remove()">✕</button></div>
       ${list.length===0?'<div class="card-empty" style="padding:30px">✅ No follow-ups today</div>':
@@ -9105,7 +9112,7 @@ function importJSON(event){
   function popup(id, title, body, footer){
     const old=document.getElementById(id); const sc=old?.querySelector('.modal')?.scrollTop||0; old?.remove();
     const m=document.createElement('div'); m.className='modal-overlay open'; m.id=id;
-    m.onclick=e=>{ if(e.target===m) m.remove(); };
+    m.onclick=e=>{ if(e.target===m) m.querySelector('.modal')?.animate([{transform:'scale(1)'},{transform:'scale(1.015)'},{transform:'scale(1)'}],{duration:180}); };
     m.innerHTML=`<div class="modal" style="max-width:560px"><div class="modal-header"><h3>${title}</h3><button class="modal-close" onclick="document.getElementById('${id}').remove()">✕</button></div>${body}${footer?`<div class="modal-footer">${footer}</div>`:''}</div>`;
     document.body.appendChild(m); m.querySelector('.modal').scrollTop=sc;
   }
