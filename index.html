@@ -1483,6 +1483,8 @@ function doLogin(){
   currentRole = role;
   // Remember Me
   const rememberMe = document.getElementById('remember-me')?.checked;
+  // Reload केल्यावर logout होऊ नये म्हणून: tab चालू असेपर्यंत sessionStorage मध्ये ठेवा
+  try{ sessionStorage.setItem('scc_session_role', role); }catch(e){}
   if(rememberMe){
     localStorage.setItem('scc_remembered_role', role);
   } else {
@@ -1497,6 +1499,7 @@ function doLogin(){
 }
 function logout(){
   localStorage.removeItem('scc_remembered_role');
+  try{ sessionStorage.removeItem('scc_session_role'); }catch(e){}
   currentRole = null;
   document.getElementById('page-app').classList.remove('active');
   document.getElementById('page-login').classList.add('active');
@@ -1508,6 +1511,8 @@ document.getElementById('login-password').addEventListener('keydown',e=>{if(e.ke
 // FIREBASE SYNC ON LOAD
 // ═══════════════════════════════════════════════
 window.addEventListener('load', async ()=>{
+  // Firebase sync ची वाट न पाहता लगेच login restore करा
+  checkRememberedSession();
   if(!window._fsReady){
     // Firebase नाही — directly auto-login करा
     checkRememberedSession();
@@ -1594,8 +1599,13 @@ window.addEventListener('load', async ()=>{
 // AUTO LOGIN (Remember Me) — Firebase sync नंतर run होतो
 // ═══════════════════════════════════════════════
 function checkRememberedSession(){
-  const role = localStorage.getItem('scc_remembered_role');
-  if(!role) return;
+  let sessRole=null; try{ sessRole=sessionStorage.getItem('scc_session_role'); }catch(e){}
+  const role = localStorage.getItem('scc_remembered_role') || sessRole;
+  if(!role || !['admin','doctor','receptionist'].includes(role)) return;
+  if(document.getElementById('page-app').classList.contains('active') && currentRole===role){
+    if(typeof refreshCurrentSection==='function') refreshCurrentSection();
+    return;
+  }
   currentRole = role;
   document.getElementById('page-login').classList.remove('active');
   document.getElementById('page-app').classList.add('active');
